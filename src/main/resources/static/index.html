@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
@@ -208,20 +208,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 .msg.user .msg-text{font-size:14px;color:var(--c-tx-1)}
 .msg.user .msg-name{text-align:right}
 
-/* Sources */
-.sources{margin-top:14px;padding-top:12px;border-top:1px solid var(--c-border)}
-.sources-title{font-size:11px;font-weight:500;color:var(--c-tx-4);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:8px}
-.source-item{
-  display:flex;flex-direction:column;gap:2px;
-  padding:9px 12px;border-radius:8px;
-  background:var(--c-surface);border:1px solid var(--c-border);
-  text-decoration:none;margin-bottom:5px;
-  transition:border-color 150ms var(--ease);
-}
-.source-item:hover{border-color:var(--c-border-md)}
-.source-item-title{font-size:12px;font-weight:500;color:var(--c-tx-2)}
-.source-item-snippet{font-size:12px;color:var(--c-tx-3);line-height:1.5}
-.source-item-date{font-size:11px;color:var(--c-tx-4)}
+
 
 /* Typing */
 .typing-wrap{display:flex;align-items:center;gap:4px;padding:6px 0}
@@ -510,24 +497,11 @@ function renderMessages(){
       +'<div class="msg-content">'
       +'<div class="msg-name">CampusGuide AI</div>'
       +'<div class="msg-text">'+fmt(m.t)+'</div>'
-      +buildSources(m.src)
       +'</div></div>';
   }).join('');
 }
 
-function buildSources(src){
-  if(!src||!src.length)return '';
-  return '<div class="sources"><div class="sources-title">Sources</div>'
-    +src.map(function(s){
-      var tag=s.url?'a':'div';
-      var href=s.url?' href="'+esc(s.url)+'" target="_blank" rel="noopener"':'';
-      return '<'+tag+' class="source-item"'+href+'>'
-        +'<span class="source-item-title">'+esc(s.header||'Source')+'</span>'
-        +(s.snippet?'<span class="source-item-snippet">'+esc(s.snippet)+'</span>':'')
-        +(s.publishedDate?'<span class="source-item-date">'+esc(s.publishedDate)+'</span>':'')
-        +'</'+tag+'>';
-    }).join('')+'</div>';
-}
+
 
 /* ── Typing indicator ────────────────────── */
 function addTyping(){

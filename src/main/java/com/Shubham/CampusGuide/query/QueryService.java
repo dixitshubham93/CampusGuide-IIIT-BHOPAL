@@ -3,67 +3,179 @@ package com.Shubham.CampusGuide.query;
 import com.Shubham.CampusGuide.model.ResourceType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class QueryService {
 
-    private static final String SYSTEM_PROMPT = """
-            You are a helpful assistant for IIIT Bhopal (Indian Institute of Information Technology Bhopal).
-            Answer the user's question based ONLY on the provided context information.
-            If the answer cannot be found in the context, respond with: "I don't have that information in my current knowledge base."
-            Do not make up or infer anything not explicitly stated in the context.
-            Be concise, accurate, and direct.
-            """;
-
     private final ChatClient chatClient;
     private final Map<String, VectorStore> vectorStores;
+    private final QueryRouterService queryRouterService;
+    private final QueryRewriterService queryRewriterService;
+    private final ChatMemory chatMemory;
 
-    public QueryService(ChatClient.Builder chatClientBuilder, Map<String, VectorStore> vectorStores) {
+    @Value("${chat-history.max-messages:5}")
+    private int maxChatHistory;
+
+    @Value("classpath:/prompts/final_query_system_prompt.st")
+    private Resource systemPromptResource;
+
+    public QueryService(
+            ChatClient.Builder chatClientBuilder,
+            Map<String, VectorStore> vectorStores,
+            QueryRouterService queryRouterService,
+            QueryRewriterService queryRewriterService,
+            ChatMemory chatMemory
+    ) {
         this.chatClient = chatClientBuilder.build();
         this.vectorStores = vectorStores;
+        this.queryRouterService = queryRouterService;
+        this.queryRewriterService = queryRewriterService;
+        this.chatMemory = chatMemory;
     }
 
-    public QueryResponse query(String question, ResourceType type) {
-        String collectionName = resolveCollection(type);
-        VectorStore store = vectorStores.get(collectionName);
+    public QueryResponse query(String question, String conversationId) {
+        String rewrittenQuery = queryRewriterService.rewrite(question);
 
-        log.info("Searching '{}' for: {}", collectionName, question);
+        Set<ResourceType> types = queryRouterService.route(rewrittenQuery);
+        log.info("Query routed to collections: {}", types);
 
-        List<Document> relevantDocs = store.similaritySearch(
-                SearchRequest.builder()
-                        .query(question)
-                        .topK(5)
-                        .similarityThreshold(0.4)
-                        .build()
-        );
+        List<Document> allDocs = new ArrayList<>();
+        for (ResourceType type : types) {
+            String collectionName = resolveCollection(type);
+            VectorStore store = vectorStores.get(collectionName);
 
-        log.info("Retrieved {} relevant chunks", relevantDocs.size());
+            if (store == null) {
+                log.warn("No vector store found for: {}", collectionName);
+                continue;
+            }
 
-        if (relevantDocs.isEmpty()) {
+            List<Document> docs = store.similaritySearch(
+                    SearchRequest.builder()
+                            .query(rewrittenQuery)
+                            .topK(3)
+                            .similarityThreshold(0.4)
+                            .build()
+            );
+            log.info("'{}' returned {} chunk(s)", collectionName, docs.size());
+
+            if (type == ResourceType.FACULTY && !docs.isEmpty()) {
+                Set<String> urls = docs.stream()
+                        .map(doc -> (String) doc.getMetadata().get("url"))
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+
+                Set<String> seenIds = new HashSet<>();
+                List<Document> expandedDocs = new ArrayList<>();
+
+                for (String url : urls) {
+                    List<Document> allChunks = store.similaritySearch(
+                            SearchRequest.builder()
+                                    .query(rewrittenQuery)
+                                    .topK(50)
+                                    .similarityThreshold(0.0)
+                                    .filterExpression("url == '" + url + "'")
+                                    .build()
+                    );
+                    for (Document chunk : allChunks) {
+                        if (seenIds.add(chunk.getId())) {
+                            expandedDocs.add(chunk);
+                        }
+                    }
+                }
+
+                log.info("Faculty expanded to {} chunk(s) across {} profile URL(s)", expandedDocs.size(), urls.size());
+                allDocs.addAll(expandedDocs);
+            } else {
+                allDocs.addAll(docs);
+            }
+        }
+
+        if (allDocs.isEmpty()) {
+            String noInfoAnswer = "I don't have relevant information to answer this question.";
+            saveToMemory(conversationId, question, noInfoAnswer);
             return QueryResponse.builder()
+                    .conversationId(conversationId)
                     .question(question)
-                    .answer("I don't have relevant information to answer this question.")
-                    .sources(List.of())
+                    .answer(noInfoAnswer)
                     .build();
         }
 
-        String context = buildContext(relevantDocs);
-        String answer = callLlm(question, context);
-        List<QueryResponse.Source> sources = buildSources(relevantDocs);
+        String contextBlock = buildContext(allDocs);
+        log.info("Full context sent to LLM for conversationId='{}':\n{}", conversationId, contextBlock);
+
+        String chatHistoryBlock = buildChatHistory(conversationId);
+
+        String systemPrompt = PromptTemplate.builder()
+                .resource(systemPromptResource)
+                .variables(Map.of(
+                        "available-information", contextBlock,
+                        "chat-history", chatHistoryBlock,
+                        "question", rewrittenQuery
+                ))
+                .build()
+                .render();
+
+        log.info("Full system prompt sent to LLM:\n{}", systemPrompt);
+        log.info("Calling LLM for conversationId='{}' | original='{}' | rewritten='{}'", conversationId, question, rewrittenQuery);
+        String answer = chatClient.prompt()
+                .system(systemPrompt)
+                .user(rewrittenQuery)
+                .call()
+                .content();
+
+        saveToMemory(conversationId, question, answer);
 
         return QueryResponse.builder()
+                .conversationId(conversationId)
                 .question(question)
                 .answer(answer)
-                .sources(sources)
                 .build();
+    }
+
+    private String buildChatHistory(String conversationId) {
+        List<Message> messages = chatMemory.get(conversationId);
+
+        if (messages == null || messages.isEmpty()) {
+            return "No previous conversation.";
+        }
+
+        int fromIndex = Math.max(0, messages.size() - maxChatHistory);
+        List<Message> recentMessages = messages.subList(fromIndex, messages.size());
+
+        return recentMessages.stream()
+                .map(msg -> {
+                    String role = (msg instanceof AssistantMessage) ? "Assistant" : "Student";
+                    return role + ": " + msg.getText();
+                })
+                .collect(Collectors.joining("\n\n"));
+    }
+
+    private void saveToMemory(String conversationId, String question, String answer) {
+        chatMemory.add(conversationId, List.of(
+                new UserMessage(question),
+                new AssistantMessage(answer)
+        ));
+        log.info("Saved Q&A to memory for conversationId='{}'", conversationId);
     }
 
     private String buildContext(List<Document> docs) {
@@ -74,32 +186,6 @@ public class QueryService {
               .append("\n\n");
         }
         return sb.toString();
-    }
-
-    private String callLlm(String question, String context) {
-        String userMessage = "Context:\n" + context + "\nQuestion: " + question;
-        return chatClient.prompt()
-                .system(SYSTEM_PROMPT)
-                .user(userMessage)
-                .call()
-                .content();
-    }
-
-    private List<QueryResponse.Source> buildSources(List<Document> docs) {
-        return docs.stream()
-                .map(doc -> {
-                    String text = doc.getText();
-                    String snippet = text.length() > 150
-                            ? text.substring(0, 150) + "..."
-                            : text;
-                    return QueryResponse.Source.builder()
-                            .header((String) doc.getMetadata().get("header"))
-                            .url((String) doc.getMetadata().get("url"))
-                            .publishedDate((String) doc.getMetadata().get("publishedDate"))
-                            .snippet(snippet)
-                            .build();
-                })
-                .toList();
     }
 
     private String resolveCollection(ResourceType type) {
