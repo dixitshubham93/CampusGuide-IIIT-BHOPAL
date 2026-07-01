@@ -4,6 +4,7 @@ import com.Shubham.CampusGuide.query.QueryResponse;
 import com.Shubham.CampusGuide.query.QueryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.ai.chat.memory.ChatMemoryRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class QueryController {
 
     private final QueryService queryService;
+    private final ChatMemoryRepository chatMemoryRepository;
 
     @PostMapping("/{conversationId}")
     public ResponseEntity<QueryResponse> query(
@@ -24,5 +26,12 @@ public class QueryController {
         QueryResponse response = queryService.query(question, conversationId);
         log.info("Query response for conversationId='{}': '{}'", conversationId, response);
         return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/{conversationId}")
+    public ResponseEntity<Void> deleteConversation(@PathVariable String conversationId) {
+        log.info("Deleting conversation history for conversationId='{}'", conversationId);
+        chatMemoryRepository.deleteByConversationId(conversationId);
+        return ResponseEntity.noContent().build();
     }
 }

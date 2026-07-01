@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>CampusGuide AI</title>
-<meta name="description" content="CampusGuide AI — Your intelligent campus assistant."/>
+<title>CampusGuide AI — IIIT Bhopal</title>
+<meta name="description" content="CampusGuide AI — Official intelligent campus assistant for IIIT Bhopal students and faculty."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 /* ── Reset ──────────────────────────────────────────── */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -26,8 +26,10 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
   --c-tx-2:      #9CA3AF;
   --c-tx-3:      #6B7280;
   --c-tx-4:      #4B5563;
-  --c-accent:    #E8EAF0;
-  --sidebar-w:   260px;
+  --c-accent:    #3B82F6;
+  --c-accent-soft: rgba(59,130,246,0.12);
+  --c-danger:    rgba(239,68,68,0.75);
+  --sidebar-w:   270px;
   --input-max:   760px;
   --msg-max:     760px;
   --ease:        cubic-bezier(0.4,0,0.2,1);
@@ -48,16 +50,30 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 
 .sidebar-top{padding:16px 12px 8px}
 
-/* Logo */
-.logo{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;text-decoration:none;margin-bottom:8px}
-.logo-mark{
-  width:28px;height:28px;border-radius:7px;
-  background:var(--c-surface2);
-  border:1px solid var(--c-border-md);
-  display:flex;align-items:center;justify-content:center;
-  font-size:14px;flex-shrink:0;
+/* ── Branding Block ─────────────────────────────────── */
+.brand-block{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 10px 12px;
+  border-bottom:1px solid var(--c-border);
+  margin-bottom:10px;
 }
-.logo-name{font-size:14px;font-weight:600;color:var(--c-tx-1);letter-spacing:-0.2px}
+.brand-logo{
+  width:40px;height:40px;border-radius:8px;
+  overflow:hidden;flex-shrink:0;
+  background:white;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 6px rgba(0,0,0,0.4);
+}
+.brand-logo img{width:38px;height:38px;object-fit:contain;}
+.brand-text{}
+.brand-name{
+  font-size:13px;font-weight:700;color:var(--c-tx-1);
+  letter-spacing:-0.2px;line-height:1.2;
+}
+.brand-sub{
+  font-size:10px;font-weight:500;color:var(--c-accent);
+  letter-spacing:0.5px;text-transform:uppercase;margin-top:1px;
+}
 
 /* New Chat */
 .new-chat-btn{
@@ -69,7 +85,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
   cursor:pointer;transition:all 150ms var(--ease);
   margin-bottom:4px;
 }
-.new-chat-btn:hover{background:var(--c-hover);color:var(--c-tx-1);border-color:var(--c-border-md)}
+.new-chat-btn:hover{background:var(--c-hover);color:var(--c-tx-1);border-color:rgba(255,255,255,0.13)}
 .new-chat-btn svg{flex-shrink:0;opacity:0.7}
 
 /* Conversations */
@@ -80,35 +96,45 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 
 .conv-item{
   display:flex;align-items:center;gap:8px;
-  padding:7px 10px;border-radius:7px;
+  padding:7px 6px 7px 10px;border-radius:7px;
   cursor:pointer;transition:background 150ms var(--ease);
   color:var(--c-tx-2);font-size:13px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   position:relative;user-select:none;
+  group:true;
 }
 .conv-item:hover{background:var(--c-hover);color:var(--c-tx-1)}
 .conv-item.active{background:var(--c-active);color:var(--c-tx-1)}
 .conv-item-icon{flex-shrink:0;opacity:0.4;width:14px;height:14px}
-.conv-item-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conv-item-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
-/* Sidebar Bottom — User */
-.sidebar-footer{padding:12px;border-top:1px solid var(--c-border)}
-.user-card{
-  display:flex;align-items:center;gap:10px;
-  padding:8px 10px;border-radius:8px;
-  cursor:pointer;transition:background 150ms var(--ease);
+/* Delete button on conv item */
+.conv-delete-btn{
+  flex-shrink:0;width:22px;height:22px;border-radius:5px;border:none;
+  background:transparent;color:var(--c-tx-4);
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+  padding:0;
 }
-.user-card:hover{background:var(--c-hover)}
-.user-avatar{
-  width:28px;height:28px;border-radius:50%;
-  background:var(--c-surface2);border:1px solid var(--c-border-md);
-  display:flex;align-items:center;justify-content:center;
-  font-size:11px;font-weight:600;color:var(--c-tx-2);flex-shrink:0;
+.conv-item:hover .conv-delete-btn{opacity:1}
+.conv-delete-btn:hover{background:rgba(239,68,68,0.15);color:#F87171}
+
+/* Sidebar bottom */
+.sidebar-footer{
+  padding:10px 12px 12px;
+  border-top:1px solid var(--c-border);
 }
-.user-info{flex:1;min-width:0}
-.user-name{font-size:13px;font-weight:500;color:var(--c-tx-1);line-height:1.3}
-.user-plan{font-size:11px;color:var(--c-tx-3)}
-.user-chevron{opacity:0.4;flex-shrink:0}
+.footer-institute{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:6px;
+  background:var(--c-accent-soft);
+  border:1px solid rgba(59,130,246,0.15);
+}
+.footer-badge{
+  font-size:10px;font-weight:600;color:var(--c-accent);
+  letter-spacing:0.4px;text-transform:uppercase;
+  line-height:1.4;
+}
+.footer-sub{font-size:10px;color:var(--c-tx-3);margin-top:1px}
 
 /* ── Main ───────────────────────────────────────────── */
 .main{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--c-bg)}
@@ -128,12 +154,12 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 .hamburger:hover{color:var(--c-tx-1)}
 .header-title{font-size:14px;font-weight:500;color:var(--c-tx-1);letter-spacing:-0.1px}
 .header-right{display:flex;align-items:center;gap:6px}
-.icon-btn{
-  width:32px;height:32px;border-radius:7px;border:none;background:transparent;
-  color:var(--c-tx-3);cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:all 150ms var(--ease);
+.header-badge{
+  font-size:11px;font-weight:600;color:var(--c-accent);
+  background:var(--c-accent-soft);
+  border:1px solid rgba(59,130,246,0.2);
+  border-radius:5px;padding:2px 7px;letter-spacing:0.2px;
 }
-.icon-btn:hover{background:var(--c-hover);color:var(--c-tx-1)}
 
 /* ── Messages area ──────────────────────────────────── */
 .messages-wrap{flex:1;overflow-y:auto;position:relative;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,0.05) transparent}
@@ -145,8 +171,20 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   min-height:100%;padding:60px 24px;text-align:center;
 }
-.welcome-logo{width:48px;height:48px;border-radius:12px;background:var(--c-surface2);border:1px solid var(--c-border-md);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:20px}
-.welcome-title{font-size:22px;font-weight:600;color:var(--c-tx-1);letter-spacing:-0.4px;margin-bottom:8px}
+.welcome-logo-wrap{
+  display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:24px;
+}
+.welcome-logo-img{
+  width:64px;height:64px;border-radius:12px;
+  background:white;padding:4px;
+  box-shadow:0 4px 24px rgba(59,130,246,0.15), 0 1px 6px rgba(0,0,0,0.4);
+}
+.welcome-logo-img img{width:100%;height:100%;object-fit:contain;border-radius:8px;}
+.welcome-institute{
+  font-size:11px;font-weight:600;color:var(--c-accent);
+  letter-spacing:0.8px;text-transform:uppercase;
+}
+.welcome-title{font-size:22px;font-weight:700;color:var(--c-tx-1);letter-spacing:-0.4px;margin-bottom:8px}
 .welcome-sub{font-size:14px;color:var(--c-tx-2);line-height:1.6;max-width:380px;margin-bottom:32px}
 .chip-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:480px;width:100%}
 .chip{
@@ -178,10 +216,12 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 .msg.ai{flex-direction:row}
 .ai-avatar{
   width:28px;height:28px;border-radius:7px;flex-shrink:0;
-  background:var(--c-surface2);border:1px solid var(--c-border-md);
-  display:flex;align-items:center;justify-content:center;font-size:13px;
-  margin-top:2px;
+  background:white;padding:2px;
+  display:flex;align-items:center;justify-content:center;
+  margin-top:2px;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,0.3);
 }
+.ai-avatar img{width:100%;height:100%;object-fit:contain;}
 .msg-content{flex:1;min-width:0}
 .msg-name{font-size:11px;font-weight:500;color:var(--c-tx-3);margin-bottom:5px;letter-spacing:0.2px}
 .msg-text{font-size:14px;line-height:1.75;color:var(--c-tx-1)}
@@ -207,8 +247,6 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 }
 .msg.user .msg-text{font-size:14px;color:var(--c-tx-1)}
 .msg.user .msg-name{text-align:right}
-
-
 
 /* Typing */
 .typing-wrap{display:flex;align-items:center;gap:4px;padding:6px 0}
@@ -239,14 +277,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
   scrollbar-width:thin;
 }
 .input-box textarea::placeholder{color:var(--c-tx-4)}
-.input-actions{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-.input-icons{display:flex;gap:2px}
-.act-btn{
-  width:30px;height:30px;border-radius:7px;border:none;background:transparent;
-  color:var(--c-tx-4);cursor:pointer;display:flex;align-items:center;justify-content:center;
-  transition:all 150ms var(--ease);
-}
-.act-btn:hover{background:var(--c-hover);color:var(--c-tx-2)}
+.input-actions{display:flex;align-items:center;justify-content:flex-end;margin-top:8px}
 .send-btn{
   width:30px;height:30px;border-radius:7px;border:none;
   background:var(--c-tx-1);
@@ -270,6 +301,35 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 @keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
 @keyframes toastOut{to{opacity:0;transform:translateX(20px)}}
 
+/* ── Confirm dialog ─────────────────────────────────── */
+.confirm-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);
+  z-index:5000;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.confirm-overlay.open{display:flex}
+.confirm-box{
+  background:var(--c-surface);border:1px solid var(--c-border-md);
+  border-radius:14px;padding:24px;max-width:320px;width:90%;
+  animation:fadeUp 180ms var(--ease);
+}
+.confirm-title{font-size:15px;font-weight:600;color:var(--c-tx-1);margin-bottom:8px}
+.confirm-msg{font-size:13px;color:var(--c-tx-2);line-height:1.55;margin-bottom:20px}
+.confirm-actions{display:flex;gap:8px;justify-content:flex-end}
+.btn-cancel{
+  padding:7px 14px;border-radius:7px;border:1px solid var(--c-border-md);
+  background:transparent;color:var(--c-tx-2);font-size:13px;font-family:inherit;
+  cursor:pointer;transition:all 150ms var(--ease);
+}
+.btn-cancel:hover{background:var(--c-hover);color:var(--c-tx-1)}
+.btn-delete{
+  padding:7px 14px;border-radius:7px;border:none;
+  background:rgba(239,68,68,0.15);color:#F87171;font-size:13px;font-family:inherit;
+  cursor:pointer;transition:all 150ms var(--ease);
+  border:1px solid rgba(239,68,68,0.25);
+}
+.btn-delete:hover{background:rgba(239,68,68,0.25)}
+
 /* ── Overlay (mobile) ───────────────────────────────── */
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:150;backdrop-filter:blur(2px)}
 
@@ -292,16 +352,33 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 <div class="toast-stack" id="toastStack"></div>
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
+<!-- Confirm Delete Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-title">Delete conversation?</div>
+    <div class="confirm-msg">This will permanently delete all messages in this conversation from the server. This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-delete" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
 <div class="app">
 
   <!-- ═══ SIDEBAR ═══════════════════════════════════════ -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-top">
 
-      <!-- Logo -->
-      <div class="logo">
-        <div class="logo-mark">&#127979;</div>
-        <span class="logo-name">CampusGuide</span>
+      <!-- Branding -->
+      <div class="brand-block">
+        <div class="brand-logo">
+          <img src="/images/iiitb-logo.png" alt="IIIT Bhopal Logo"/>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">CampusGuide AI</div>
+          <div class="brand-sub">IIIT Bhopal</div>
+        </div>
       </div>
 
       <!-- New Chat -->
@@ -315,15 +392,14 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 
     <div class="conv-list" id="convList"></div>
 
-    <!-- User profile -->
+    <!-- Footer -->
     <div class="sidebar-footer">
-      <div class="user-card">
-        <div class="user-avatar">U</div>
-        <div class="user-info">
-          <div class="user-name">User</div>
-          <div class="user-plan">Free Plan</div>
+      <div class="footer-institute">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--c-accent)"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <div>
+          <div class="footer-badge">Indian Institute of Information Technology</div>
+          <div class="footer-sub">Bhopal, Madhya Pradesh</div>
         </div>
-        <svg class="user-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
     </div>
   </aside>
@@ -340,35 +416,35 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
         <span class="header-title" id="headerTitle">New conversation</span>
       </div>
       <div class="header-right">
-        <button class="icon-btn" title="Settings" aria-label="Settings">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-          </svg>
-        </button>
+        <span class="header-badge">IIIT Bhopal</span>
       </div>
     </div>
 
     <!-- Messages -->
     <div class="messages-wrap" id="messagesWrap">
-      <!-- Welcome (sibling of messagesInner — never destroyed by innerHTML) -->
       <div id="welcomeScreen">
-        <div class="welcome-logo">&#127979;</div>
+        <div class="welcome-logo-wrap">
+          <div class="welcome-logo-img">
+            <img src="/images/iiitb-logo.png" alt="IIIT Bhopal"/>
+          </div>
+          <div class="welcome-institute">IIIT Bhopal — Campus Assistant</div>
+        </div>
         <div class="welcome-title">How can I help you?</div>
-        <div class="welcome-sub">Ask anything about your campus — departments, events, schedules, faculty, facilities, and more.</div>
+        <div class="welcome-sub">Ask anything about IIIT Bhopal — departments, notices, faculty, schedules, facilities, and more.</div>
         <div class="chip-grid">
-          <button class="chip" onclick="sendSuggestion('What departments are available on campus?')">
+          <button class="chip" onclick="sendSuggestion('What departments are available at IIIT Bhopal?')">
             <div class="chip-label">Academics</div>
             What departments are available?
           </button>
-          <button class="chip" onclick="sendSuggestion('What campus events are happening this week?')">
-            <div class="chip-label">Events</div>
-            What events are happening this week?
+          <button class="chip" onclick="sendSuggestion('What are the latest notices at IIIT Bhopal?')">
+            <div class="chip-label">Notices</div>
+            What are the latest notices?
           </button>
-          <button class="chip" onclick="sendSuggestion('How do I access the library resources?')">
-            <div class="chip-label">Library</div>
-            How do I access library resources?
+          <button class="chip" onclick="sendSuggestion('Who are the faculty members in Computer Science?')">
+            <div class="chip-label">Faculty</div>
+            Who teaches Computer Science?
           </button>
-          <button class="chip" onclick="sendSuggestion('What scholarships are available for students?')">
+          <button class="chip" onclick="sendSuggestion('What scholarships are available for students at IIIT Bhopal?')">
             <div class="chip-label">Finance</div>
             What scholarships are available?
           </button>
@@ -386,20 +462,12 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
           <textarea
             id="queryInput"
             rows="1"
-            placeholder="Ask anything about your campus..."
+            placeholder="Ask anything about IIIT Bhopal..."
             aria-label="Message input"
             onkeydown="handleKey(event)"
             oninput="onInput(this)"
           ></textarea>
           <div class="input-actions">
-            <div class="input-icons">
-              <button class="act-btn" title="Attach file" aria-label="Attach file">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-              </button>
-              <button class="act-btn" title="Voice input" aria-label="Voice input">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-              </button>
-            </div>
             <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled aria-label="Send">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
             </button>
@@ -415,6 +483,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 <script>
 var API = '/api/query';
 var st = {convs:[], idx:-1, busy:false};
+var pendingDeleteIdx = -1;
 
 /* ── ID ──────────────────────────────────── */
 function uid(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
@@ -434,6 +503,37 @@ function startNewChat(){
   st.idx=0;save();render();closeSidebar();
   setTimeout(function(){document.getElementById('queryInput').focus()},50);
 }
+
+/* ── Delete conversation ─────────────────── */
+function promptDelete(e, i){
+  e.stopPropagation();
+  pendingDeleteIdx = i;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+
+function closeConfirm(){
+  document.getElementById('confirmOverlay').classList.remove('open');
+  pendingDeleteIdx = -1;
+}
+
+document.getElementById('confirmDeleteBtn').addEventListener('click', async function(){
+  if(pendingDeleteIdx < 0) return;
+  var conv = st.convs[pendingDeleteIdx];
+  closeConfirm();
+  /* call backend to delete from DB */
+  try{
+    await fetch(API+'/'+encodeURIComponent(conv.id), {method:'DELETE'});
+  }catch(e){
+    console.warn('Backend delete failed:', e);
+  }
+  /* remove from local state */
+  st.convs.splice(pendingDeleteIdx, 1);
+  if(st.convs.length === 0){
+    startNewChat(); return;
+  }
+  if(st.idx >= st.convs.length) st.idx = st.convs.length - 1;
+  save(); render();
+});
 
 /* ── Send ────────────────────────────────── */
 async function sendMessage(override){
@@ -471,6 +571,13 @@ function renderConvList(){
     return '<div class="conv-item'+(i===st.idx?' active':'')+'" onclick="switchConv('+i+')">'
       +'<svg class="conv-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
       +'<span class="conv-item-text" title="'+esc(c.title)+'">'+esc(c.title)+'</span>'
+      +'<button class="conv-delete-btn" onclick="promptDelete(event,'+i+')" title="Delete conversation" aria-label="Delete conversation">'
+      +'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+      +'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>'
+      +'<path d="M10 11v6"/><path d="M14 11v6"/>'
+      +'<path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
+      +'</svg>'
+      +'</button>'
       +'</div>';
   }).join('');
 }
@@ -493,15 +600,13 @@ function renderMessages(){
       return '<div class="msg user"><div class="msg-content"><div class="msg-text">'+esc(m.t)+'</div></div></div>';
     }
     return '<div class="msg ai">'
-      +'<div class="ai-avatar">&#127979;</div>'
+      +'<div class="ai-avatar"><img src="/images/iiitb-logo.png" alt="CampusGuide"/></div>'
       +'<div class="msg-content">'
-      +'<div class="msg-name">CampusGuide AI</div>'
+      +'<div class="msg-name">CampusGuide AI &mdash; IIIT Bhopal</div>'
       +'<div class="msg-text">'+fmt(m.t)+'</div>'
       +'</div></div>';
   }).join('');
 }
-
-
 
 /* ── Typing indicator ────────────────────── */
 function addTyping(){
@@ -510,7 +615,9 @@ function addTyping(){
   document.getElementById('welcomeScreen').style.display='none';
   var d=document.createElement('div');
   d.className='msg ai';d.id='typingRow';
-  d.innerHTML='<div class="ai-avatar">&#127979;</div><div class="msg-content"><div class="msg-name">CampusGuide AI</div><div class="typing-wrap"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
+  d.innerHTML='<div class="ai-avatar"><img src="/images/iiitb-logo.png" alt="CampusGuide"/></div>'
+    +'<div class="msg-content"><div class="msg-name">CampusGuide AI &mdash; IIIT Bhopal</div>'
+    +'<div class="typing-wrap"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
   inner.appendChild(d);
 }
 function removeTyping(){var el=document.getElementById('typingRow');if(el)el.remove()}
@@ -556,6 +663,11 @@ function closeSidebar(){
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('overlay').classList.remove('open');
 }
+
+/* close confirm on overlay click */
+document.getElementById('confirmOverlay').addEventListener('click', function(e){
+  if(e.target===this) closeConfirm();
+});
 
 load();
 </script>

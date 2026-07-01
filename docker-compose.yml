@@ -7,10 +7,10 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: campusguide
-      POSTGRES_USER: campus
-      POSTGRES_PASSWORD: campus123
+      POSTGRES_USER: ${DB_USERNAME:-campus}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
