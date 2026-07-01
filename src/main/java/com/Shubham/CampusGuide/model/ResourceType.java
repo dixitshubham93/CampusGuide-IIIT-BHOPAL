@@ -6,3 +6,5 @@ public enum ResourceType {
     SCHOLARSHIP,
     PLACEMENT
 }
+
+

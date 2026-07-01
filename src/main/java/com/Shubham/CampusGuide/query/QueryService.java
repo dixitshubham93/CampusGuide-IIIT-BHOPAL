@@ -181,8 +181,17 @@ public class QueryService {
     private String buildContext(List<Document> docs) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < docs.size(); i++) {
-            sb.append("[").append(i + 1).append("]\n")
-              .append(docs.get(i).getText())
+            sb.append("[").append(i + 1).append("]\n");
+
+            // Prepend faculty name so the LLM knows which faculty this chunk belongs to,
+            // even when the chunk is a mid-document split (experience, teaching, research sections)
+            // that does not repeat the name in the raw text.
+            String facultyName = (String) docs.get(i).getMetadata().get("facultyName");
+            if (facultyName != null && !facultyName.isBlank()) {
+                sb.append("Faculty Name: ").append(facultyName).append("\n");
+            }
+
+            sb.append(docs.get(i).getText())
               .append("\n\n");
         }
         return sb.toString();

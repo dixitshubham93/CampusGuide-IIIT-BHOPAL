@@ -8,9 +8,12 @@ import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import com.Shubham.CampusGuide.model.ResourceType;
 
 @Component
 @Slf4j
@@ -35,15 +38,21 @@ public class ResourceSplitter {
     }
 
     private List<Document> splitSingle(Resource resource, String text) {
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("header", resource.getHeader());
+        metadata.put("type", resource.getType().name());
+        metadata.put("url", resource.getUrl());
+        metadata.put("publishedDate", resource.getPublishedDate());
+
+        // Store faculty name explicitly so the LLM knows which faculty a chunk belongs to
+        if (resource.getType() == ResourceType.FACULTY) {
+            metadata.put("facultyName", resource.getHeader());
+        }
+
         Document base = Document.builder()
                 .id(resource.getId())
                 .text(text)
-                .metadata(Map.of(
-                        "header", resource.getHeader(),
-                        "type", resource.getType().name(),
-                        "url", resource.getUrl(),
-                        "publishedDate", resource.getPublishedDate()
-                ))
+                .metadata(metadata)
                 .build();
 
         List<Document> chunks = splitter.split(List.of(base));

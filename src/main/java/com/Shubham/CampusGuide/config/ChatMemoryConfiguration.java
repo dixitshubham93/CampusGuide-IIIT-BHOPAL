@@ -7,13 +7,7 @@ import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/**
- * Configures ChatMemory backed by PostgreSQL via ChatHistoryRepositoryImpl.
- *
- * MessageWindowChatMemory keeps a sliding window of the last maxMessages
- * per conversationId. The actual data lives permanently in PostgreSQL —
- * chat history survives server restarts.
- */
+
 @Configuration
 @RequiredArgsConstructor
 public class ChatMemoryConfiguration {
@@ -23,8 +17,8 @@ public class ChatMemoryConfiguration {
     @Bean
     public ChatMemory chatMemory() {
         return MessageWindowChatMemory.builder()
-                .maxMessages(10)                          // sliding window: keep last 10 messages
-                .chatMemoryRepository(chatHistoryRepository) // backed by PostgreSQL
+                .maxMessages(10)                         
+                .chatMemoryRepository(chatHistoryRepository) 
                 .build();
     }
 }
