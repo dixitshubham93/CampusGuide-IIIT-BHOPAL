@@ -46,6 +46,22 @@ public class VectorStoreConfiguration {
                 .build();
     }
 
+    @Bean("scholarship-collection")
+    public VectorStore scholarshipVectorStore(QdrantClient qdrantClient, EmbeddingModel embeddingModel) {
+        return QdrantVectorStore.builder(qdrantClient, embeddingModel)
+                .collectionName("scholarship-collection")
+                .initializeSchema(true)
+                .build();
+    }
+
+    @Bean("placement-collection")
+    public VectorStore placementVectorStore(QdrantClient qdrantClient, EmbeddingModel embeddingModel) {
+        return QdrantVectorStore.builder(qdrantClient, embeddingModel)
+                .collectionName("placement-collection")
+                .initializeSchema(true)
+                .build();
+    }
+
     @Bean
     public ApplicationRunner ensureFacultyUrlIndex(QdrantClient qdrantClient) {
         return args -> {

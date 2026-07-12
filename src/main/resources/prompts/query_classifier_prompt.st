@@ -5,6 +5,8 @@ Classify the question into one or more categories.
 Available categories:
 FACULTY
 NOTICE
+SCHOLARSHIP
+PLACEMENT
 
 Rules:
 - Return ONLY category names exactly as written above.
@@ -31,7 +33,22 @@ Output: FACULTY, NOTICE
 Question: Who is the HOD of CSE?
 Output: FACULTY
 
-Question: Is there any scholarship available?
-Output: NOTICE
+Question: Is there any scholarship available for students?
+Output: SCHOLARSHIP
+
+Question: What is the NSP scholarship eligibility?
+Output: SCHOLARSHIP
+
+Question: Merit scholarship amount for B.Tech students?
+Output: SCHOLARSHIP
+
+Question: What are the placement statistics of IIIT Bhopal?
+Output: PLACEMENT
+
+Question: Which companies visited campus for placement?
+Output: PLACEMENT
+
+Question: Highest package in placement drive and scholarship for toppers?
+Output: PLACEMENT, SCHOLARSHIP
 
 Now classify:

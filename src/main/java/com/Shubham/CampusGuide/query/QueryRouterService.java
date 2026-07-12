@@ -67,6 +67,7 @@ public class QueryRouterService {
     }
 
     private Set<ResourceType> fallback() {
-        return Set.of(ResourceType.FACULTY, ResourceType.NOTICE);
+        return Set.of(ResourceType.FACULTY, ResourceType.NOTICE,
+                      ResourceType.SCHOLARSHIP, ResourceType.PLACEMENT);
     }
 }

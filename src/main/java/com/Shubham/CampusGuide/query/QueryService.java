@@ -1,5 +1,6 @@
 package com.Shubham.CampusGuide.query;
 
+import com.Shubham.CampusGuide.cache.SemanticCacheService;
 import com.Shubham.CampusGuide.model.ResourceType;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
@@ -20,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -32,6 +34,7 @@ public class QueryService {
     private final QueryRouterService queryRouterService;
     private final QueryRewriterService queryRewriterService;
     private final ChatMemory chatMemory;
+    private final SemanticCacheService semanticCacheService;
 
     @Value("${chat-history.max-messages:5}")
     private int maxChatHistory;
@@ -44,16 +47,33 @@ public class QueryService {
             Map<String, VectorStore> vectorStores,
             QueryRouterService queryRouterService,
             QueryRewriterService queryRewriterService,
-            ChatMemory chatMemory
+            ChatMemory chatMemory,
+            SemanticCacheService semanticCacheService
     ) {
         this.chatClient = chatClientBuilder.build();
         this.vectorStores = vectorStores;
         this.queryRouterService = queryRouterService;
         this.queryRewriterService = queryRewriterService;
         this.chatMemory = chatMemory;
+        this.semanticCacheService = semanticCacheService;
     }
 
     public QueryResponse query(String question, String conversationId) {
+        // ── Semantic Cache Check ─────────────────────────────────────────────
+        // Check cache BEFORE the expensive rewrite/route/LLM pipeline.
+        // Uses cosine similarity on query embeddings stored in Redis HNSW index.
+        Optional<String> cached = semanticCacheService.checkCache(question);
+        if (cached.isPresent()) {
+            log.info("[CACHE HIT] Returning cached answer for question: '{}'", question);
+            return QueryResponse.builder()
+                    .conversationId(conversationId)
+                    .question(question)
+                    .answer(cached.get())
+                    .cacheHit(true)
+                    .build();
+        }
+        log.info("[CACHE MISS] Running full pipeline for question: '{}'", question);
+
         String rewrittenQuery = queryRewriterService.rewrite(question);
 
         Set<ResourceType> types = queryRouterService.route(rewrittenQuery);
@@ -145,10 +165,14 @@ public class QueryService {
 
         saveToMemory(conversationId, question, answer);
 
+        // ── Store answer in semantic cache for future similar queries ─────────
+        semanticCacheService.putCache(question, answer);
+
         return QueryResponse.builder()
                 .conversationId(conversationId)
                 .question(question)
                 .answer(answer)
+                .cacheHit(false)
                 .build();
     }
 

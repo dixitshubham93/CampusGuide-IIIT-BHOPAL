@@ -14,5 +14,8 @@ public class QueryResponse {
     private String conversationId;
     private String question;
     private String answer;
+
+    /** True when the answer was served from the Redis semantic cache (no LLM call made). */
+    private boolean cacheHit;
 }
 
