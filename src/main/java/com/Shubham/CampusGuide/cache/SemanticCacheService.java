@@ -23,21 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Semantic query cache backed by Redis Stack (RediSearch HNSW vector index).
- *
- * <p>How it works:
- * <ol>
- *   <li>On first call for a question, embed the question via {@link EmbeddingModel}.</li>
- *   <li>Run a KNN=1 search against the HNSW index stored in Redis.</li>
- *   <li>If the nearest neighbour has cosine similarity ≥ threshold → return cached answer.</li>
- *   <li>Otherwise return empty, and the caller should run the full pipeline then call
- *       {@link #putCache(String, String)} to store the result.</li>
- * </ol>
- *
- * <p>Index name: {@code idx:semantic-cache}
- * <p>Key prefix: {@code semantic-cache:}
- */
+
 @Slf4j
 @Service
 public class SemanticCacheService {
@@ -57,7 +43,7 @@ public class SemanticCacheService {
     @Value("${cache.semantic.similarity-threshold:0.92}")
     private double similarityThreshold;
 
-    // Resolved lazily on first embed call
+  
     private volatile int embeddingDimension = -1;
 
     public SemanticCacheService(JedisPooled jedis, EmbeddingModel embeddingModel) {
@@ -65,19 +51,11 @@ public class SemanticCacheService {
         this.embeddingModel = embeddingModel;
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // Index bootstrap
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Creates the HNSW vector index in Redis on application startup.
-     * Idempotent — silently skips if the index already exists.
-     */
     @Bean
     public ApplicationRunner ensureSemanticCacheIndex() {
         return args -> {
             try {
-                // Resolve embedding dimension by embedding a short probe string
+               
                 int dim = getEmbeddingDimension();
                 log.info("Embedding dimension resolved: {}", dim);
 
@@ -118,26 +96,11 @@ public class SemanticCacheService {
         };
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // Public API
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Checks the semantic cache for a cached answer to {@code question}.
-     *
-     * <p>Embeds the question and runs a KNN=1 search. If the nearest cached
-     * embedding has cosine similarity ≥ the configured threshold, returns
-     * the cached answer. Otherwise returns empty.
-     *
-     * @param question the raw user question
-     * @return an {@link Optional} containing the cached answer, or empty if no hit
-     */
     public Optional<String> checkCache(String question) {
         try {
             float[] queryVec = embed(question);
             byte[] queryVecBytes = floatsToBytes(queryVec);
 
-            // KNN query: find 1 nearest vector and return its COSINE distance + answer
             String queryStr = "*=>[KNN 1 @" + FIELD_VEC + " $vec AS __vec_score]";
             Query q = new Query(queryStr)
                     .addParam("vec", queryVecBytes)
@@ -154,7 +117,6 @@ public class SemanticCacheService {
 
             redis.clients.jedis.search.Document doc = result.getDocuments().get(0);
             String scoreStr = (String) doc.get("__vec_score");
-            // RediSearch COSINE returns distance (0 = identical, 2 = opposite)
             double distance   = (scoreStr != null) ? Double.parseDouble(scoreStr) : 1.0;
             double similarity = 1.0 - distance;   // convert to similarity score [0, 1]
 
@@ -179,15 +141,7 @@ public class SemanticCacheService {
         }
     }
 
-    /**
-     * Stores a question + answer pair in the semantic cache with TTL.
-     *
-     * <p>The question is embedded and stored in the HNSW index. The entry
-     * expires after {@code cache.semantic.ttl-seconds} seconds.
-     *
-     * @param question the question that was answered
-     * @param answer   the LLM-generated answer
-     */
+    
     public void putCache(String question, String answer) {
         try {
             float[] vec = embed(question);
@@ -209,16 +163,8 @@ public class SemanticCacheService {
         }
     }
 
-    // ──────────────────────────────────────────────────────────────────────────
-    // Internal helpers
-    // ──────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Embeds {@code text} using the configured {@link EmbeddingModel}.
-     * Returns a float[] of size equal to the model's embedding dimension.
-     */
+   
     private float[] embed(String text) {
-        // Spring AI's EmbeddingModel.embed(String) returns float[]
         return embeddingModel.embed(text);
     }
 
@@ -229,10 +175,7 @@ public class SemanticCacheService {
         return embeddingDimension;
     }
 
-    /**
-     * Converts a float[] to a little-endian byte[] as required by
-     * RediSearch FLOAT32 vector fields.
-     */
+   
     private static byte[] floatsToBytes(float[] floats) {
         ByteBuffer buf = ByteBuffer.allocate(Float.BYTES * floats.length)
                 .order(ByteOrder.LITTLE_ENDIAN);

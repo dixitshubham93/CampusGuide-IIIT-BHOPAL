@@ -6,12 +6,15 @@ import com.Shubham.CampusGuide.notice.NoticeIngestionService;
 import com.Shubham.CampusGuide.scholarship.ScholarshipIngestionService;
 import com.Shubham.CampusGuide.scholarship.dto.ScholarshipIngestionRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
+@Slf4j
 @RequestMapping("/admin/ingest")
 public class IngestionController {
 
@@ -19,61 +22,67 @@ public class IngestionController {
     private final NoticeIngestionService noticeIngestionService;
     private final ScholarshipIngestionService scholarshipIngestionService;
 
-    // ── Faculty ──────────────────────────────────────────────────────────────
 
     @PostMapping("/faculty/single")
-    public String ingestSingleFaculty(@RequestParam String url) {
-        facultyIngestionService.ingest(url);
-        return "Faculty ingested: " + url;
+    public ResponseEntity<String> ingestSingleFaculty(@RequestParam String url) {
+        try {
+            facultyIngestionService.ingest(url);
+            return ResponseEntity.ok("Faculty ingested successfully: " + url);
+        } catch (Exception e) {
+            log.error("Faculty ingestion failed for URL '{}': {}", url, e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Faculty ingestion FAILED for: " + url + "\nReason: " + e.getMessage());
+        }
     }
 
     @PostMapping("/faculty/category")
-    public String ingestFacultyByCategory(@RequestParam FacultyCategory type) {
-        facultyIngestionService.ingestCategory(type);
-        return "Category ingestion complete: " + type;
+    public ResponseEntity<String> ingestFacultyByCategory(@RequestParam FacultyCategory type) {
+        try {
+            facultyIngestionService.ingestCategory(type);
+            return ResponseEntity.ok("Category ingestion complete: " + type);
+        } catch (Exception e) {
+            log.error("Faculty category ingestion failed for '{}': {}", type, e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Faculty category ingestion FAILED for: " + type + "\nReason: " + e.getMessage());
+        }
     }
 
-    // ── Notice ───────────────────────────────────────────────────────────────
 
     @PostMapping("/notice")
-    public String ingestNotice() {
-        noticeIngestionService.ingestAll();
-        return "Notice ingestion complete";
+    public ResponseEntity<String> ingestNotice() {
+        try {
+            noticeIngestionService.ingestAll();
+            return ResponseEntity.ok("Notice ingestion complete");
+        } catch (Exception e) {
+            log.error("Notice ingestion failed: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Notice ingestion FAILED\nReason: " + e.getMessage());
+        }
     }
 
-    // ── Scholarship (PDF) ─────────────────────────────────────────────────────
 
-    /**
-     * Ingest a single scholarship PDF.
-     *
-     * <p>Example request body:
-     * <pre>
-     * {
-     *   "title": "National Scholarship Portal 2024-25",
-     *   "pdfUrl": "https://iiitbhopal.ac.in/.../scholarship.pdf"
-     * }
-     * </pre>
-     */
     @PostMapping("/scholarship")
-    public String ingestScholarship(@RequestBody ScholarshipIngestionRequest request) {
-        scholarshipIngestionService.ingest(request);
-        return "Scholarship ingested: " + request.getTitle();
+    public ResponseEntity<String> ingestScholarship(@RequestBody ScholarshipIngestionRequest request) {
+        try {
+            scholarshipIngestionService.ingest(request);
+            return ResponseEntity.ok("Scholarship ingested successfully: " + request.getTitle());
+        } catch (Exception e) {
+            log.error("Scholarship ingestion failed for '{}': {}", request.getTitle(), e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Scholarship ingestion FAILED for: " + request.getTitle() + "\nReason: " + e.getMessage());
+        }
     }
 
-    /**
-     * Ingest multiple scholarship PDFs in one call.
-     *
-     * <p>Example request body:
-     * <pre>
-     * [
-     *   { "title": "NSP 2024", "pdfUrl": "https://..." },
-     *   { "title": "INSPIRE 2024", "pdfUrl": "https://..." }
-     * ]
-     * </pre>
-     */
+    
     @PostMapping("/scholarship/bulk")
-    public String ingestScholarshipBulk(@RequestBody List<ScholarshipIngestionRequest> requests) {
-        scholarshipIngestionService.ingestAll(requests);
-        return "Bulk scholarship ingestion complete: " + requests.size() + " PDF(s) processed";
+    public ResponseEntity<String> ingestScholarshipBulk(@RequestBody List<ScholarshipIngestionRequest> requests) {
+        try {
+            scholarshipIngestionService.ingestAll(requests);
+            return ResponseEntity.ok("Bulk scholarship ingestion complete: " + requests.size() + " PDF(s) processed");
+        } catch (Exception e) {
+            log.error("Bulk scholarship ingestion failed: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Bulk scholarship ingestion FAILED\nReason: " + e.getMessage());
+        }
     }
 }

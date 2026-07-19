@@ -1,0 +1,76 @@
+{
+  "_readme": "This file is DOCUMENTATION ONLY — it is not read by the application. It describes how to switch AI providers without any code changes.",
+
+  "how_to_switch": {
+    "step_1": "Open your .env file",
+    "step_2": "Set SPRING_PROFILES_ACTIVE to your chosen provider (see 'providers' below)",
+    "step_3": "Restart the Spring Boot application",
+    "step_4": "No code changes required"
+  },
+
+  "providers": {
+    "gemini": {
+      "profile_name": "gemini",
+      "description": "Google Gemini cloud API — requires internet + GEMINI_API_KEY",
+      "set_in_env": "SPRING_PROFILES_ACTIVE=gemini",
+      "config_file": "src/main/resources/application-gemini.properties",
+      "chat_model": {
+        "default": "gemini-2.0-flash",
+        "override_env_key": "GEMINI_CHAT_MODEL",
+        "other_options": ["gemini-1.5-pro", "gemini-1.5-flash", "gemini-2.0-pro"]
+      },
+      "embedding_model": {
+        "default": "text-embedding-004",
+        "override_env_key": "GEMINI_EMBEDDING_MODEL",
+        "embedding_dimensions": 768,
+        "other_options": ["text-embedding-005"]
+      },
+      "required_env_vars": ["GEMINI_API_KEY"]
+    },
+
+    "ollama": {
+      "profile_name": "ollama",
+      "description": "Local Ollama — no API key needed, runs on your machine",
+      "set_in_env": "SPRING_PROFILES_ACTIVE=ollama",
+      "config_file": "src/main/resources/application-ollama.properties",
+      "prerequisite": "Ollama must be running: https://ollama.ai",
+      "chat_model": {
+        "default": "qwen2.5:7b-instruct",
+        "override_env_key": "OLLAMA_CHAT_MODEL",
+        "other_options": ["llama3.2:3b", "llama3.1:8b", "mistral:7b", "phi4:14b"],
+        "pull_command": "ollama pull qwen2.5:7b-instruct"
+      },
+      "embedding_model": {
+        "default": "nomic-embed-text:latest",
+        "override_env_key": "OLLAMA_EMBEDDING_MODEL",
+        "embedding_dimensions": 768,
+        "other_options": ["mxbai-embed-large", "all-minilm"],
+        "pull_command": "ollama pull nomic-embed-text:latest"
+      },
+      "optional_env_vars": ["OLLAMA_BASE_URL (default: http://localhost:11434)"]
+    }
+  },
+
+  "important_notes": [
+    "Switching embedding models clears semantic compatibility with existing Qdrant collections.",
+    "If you switch embedding models, delete all Qdrant collections and re-ingest all data.",
+    "Use the delete-qdrant-collections.ps1 script to wipe collections before re-ingesting.",
+    "The embedding_dimensions must match what is stored in Qdrant — mixing dimensions causes errors.",
+    "Both 'text-embedding-004' (Gemini) and 'nomic-embed-text' (Ollama) produce 768-dim vectors — they are compatible in dimension but NOT semantically interchangeable."
+  ],
+
+  "qdrant_connection": {
+    "local_docker": {
+      "QDRANT_HOST": "localhost",
+      "QDRANT_PORT": "6334",
+      "QDRANT_USE_TLS": "false",
+      "QDRANT_API_KEY": "(leave empty)"
+    },
+    "qdrant_cloud": {
+      "QDRANT_HOST": "your-cluster-id.qdrant.io",
+      "QDRANT_PORT": "6334",
+      "QDRANT_USE_TLS": "true",
+      "QDRANT_API_KEY": "your-qdrant-cloud-api-key"
+    }
+  }
+}

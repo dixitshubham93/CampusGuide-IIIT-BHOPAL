@@ -277,9 +277,16 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
   scrollbar-width:thin;
 }
 .input-box textarea::placeholder{color:var(--c-tx-4)}
-.input-actions{display:flex;align-items:center;justify-content:flex-end;margin-top:8px}
+.input-hint{text-align:center;font-size:11px;color:var(--c-tx-4);margin-top:9px;letter-spacing:0.1px}
+.input-hint kbd{background:var(--c-surface2);border:1px solid var(--c-border-md);border-radius:4px;padding:1px 5px;font-size:10px;font-family:inherit;color:var(--c-tx-3)}
+
+/* ── Input actions bar ───────────────────────────────────── */
+.input-actions{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:8px;gap:6px;
+}
 .send-btn{
-  width:30px;height:30px;border-radius:7px;border:none;
+  width:32px;height:32px;border-radius:8px;border:none;
   background:var(--c-tx-1);
   color:var(--c-bg);cursor:pointer;
   display:flex;align-items:center;justify-content:center;
@@ -287,6 +294,93 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 }
 .send-btn:disabled{background:var(--c-surface2);color:var(--c-tx-4);cursor:not-allowed}
 .send-btn:not(:disabled):hover{background:#ffffff;transform:scale(1.04)}
+
+/* ── Model Picker Button (inline, bottom-left of input) ──────── */
+.model-picker-btn{
+  display:flex;align-items:center;gap:6px;
+  background:transparent;border:none;
+  padding:4px 8px 4px 4px;
+  border-radius:7px;
+  cursor:pointer;
+  color:var(--c-tx-3);
+  font-size:12px;font-family:inherit;font-weight:500;
+  transition:background 150ms var(--ease),color 150ms var(--ease);
+  user-select:none;
+  min-width:0;
+}
+.model-picker-btn:hover{background:var(--c-hover);color:var(--c-tx-1)}
+.model-picker-btn.active{color:var(--c-tx-1);background:var(--c-hover)}
+.mpb-dot{width:7px;height:7px;border-radius:50%;background:#4285F4;flex-shrink:0;box-shadow:0 0 6px rgba(66,133,244,0.5)}
+.mpb-name{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  max-width:200px;
+}
+.mpb-chevron{
+  flex-shrink:0;opacity:0.5;
+  transition:transform 180ms var(--ease);
+}
+.model-picker-btn.active .mpb-chevron{transform:rotate(180deg)}
+
+/* ── Model Picker Popup ───────────────────────────────────── */
+.model-popup{
+  position:absolute;
+  bottom:calc(100% + 8px);
+  left:0;
+  min-width:280px;
+  background:var(--c-surface);
+  border:1px solid var(--c-border-md);
+  border-radius:12px;
+  padding:6px;
+  z-index:3000;
+  box-shadow:0 8px 32px rgba(0,0,0,0.45),0 2px 8px rgba(0,0,0,0.3);
+  animation:popupIn 150ms var(--ease);
+  display:none;
+}
+.model-popup.open{display:block}
+@keyframes popupIn{
+  from{opacity:0;transform:translateY(6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.popup-section-label{
+  font-size:10px;font-weight:600;color:var(--c-tx-4);
+  letter-spacing:0.5px;text-transform:uppercase;
+  padding:4px 10px 6px;
+}
+.model-option{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 10px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:background 120ms var(--ease);
+  gap:8px;
+}
+.model-option:hover{background:var(--c-hover)}
+.model-option.selected{background:var(--c-active)}
+.mo-left{display:flex;align-items:center;gap:10px;min-width:0}
+.mo-icon{
+  width:26px;height:26px;border-radius:6px;
+  background:rgba(66,133,244,0.12);border:1px solid rgba(66,133,244,0.2);
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  font-size:12px;
+}
+.mo-text{min-width:0}
+.mo-name{font-size:13px;font-weight:500;color:var(--c-tx-1);white-space:nowrap}
+.mo-desc{font-size:11px;color:var(--c-tx-4);margin-top:1px;white-space:nowrap}
+.mo-badge{
+  font-size:10px;font-weight:600;
+  padding:2px 7px;border-radius:5px;
+  flex-shrink:0;letter-spacing:0.2px;
+}
+.badge-fast{background:rgba(34,197,94,0.12);color:#4ADE80;border:1px solid rgba(34,197,94,0.2)}
+.badge-smart{background:rgba(168,85,247,0.12);color:#C084FC;border:1px solid rgba(168,85,247,0.2)}
+.badge-lite{background:rgba(156,163,175,0.1);color:var(--c-tx-3);border:1px solid var(--c-border-md)}
+.mo-check{
+  width:16px;height:16px;flex-shrink:0;
+  color:var(--c-accent);opacity:0;
+}
+.model-option.selected .mo-check{opacity:1}
+.popup-divider{height:1px;background:var(--c-border);margin:4px 2px}
 .input-hint{text-align:center;font-size:11px;color:var(--c-tx-4);margin-top:9px;letter-spacing:0.1px}
 .input-hint kbd{background:var(--c-surface2);border:1px solid var(--c-border-md);border-radius:4px;padding:1px 5px;font-size:10px;font-family:inherit;color:var(--c-tx-3)}
 
@@ -457,7 +551,118 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 
     <!-- Input -->
     <div class="input-area">
-      <div class="input-wrap">
+      <div class="input-wrap" style="position:relative">
+
+        <!-- Model Picker Popup (floats above input) -->
+        <div class="model-popup" id="modelPopup" role="listbox" aria-label="Select model">
+          <div class="popup-section-label">Gemini Free-Tier Models</div>
+
+          <div class="model-option selected" data-model="gemini-2.0-flash" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">⚡</div>
+              <div class="mo-text">
+                <div class="mo-name">Gemini 2.0 Flash</div>
+                <div class="mo-desc">Best speed &amp; quality balance</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-fast">Fast</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="model-option" data-model="gemini-2.5-flash-preview-05-20" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">🔮</div>
+              <div class="mo-text">
+                <div class="mo-name">Gemini 2.5 Flash Preview</div>
+                <div class="mo-desc">Advanced reasoning &amp; thinking</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-smart">Smart</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="popup-divider"></div>
+
+          <div class="model-option" data-model="gemini-1.5-flash" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">✦</div>
+              <div class="mo-text">
+                <div class="mo-name">Gemini 1.5 Flash</div>
+                <div class="mo-desc">Proven, stable generation</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-fast">Fast</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="model-option" data-model="gemini-1.5-flash-8b" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">◈</div>
+              <div class="mo-text">
+                <div class="mo-name">Gemini 1.5 Flash 8B</div>
+                <div class="mo-desc">Lightweight &amp; lowest latency</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-lite">Lite</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="popup-divider"></div>
+          <div class="popup-section-label">Groq Models (Open Source · Ultra-fast)</div>
+
+          <div class="model-option" data-model="llama-3.3-70b-versatile" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">🦙</div>
+              <div class="mo-text">
+                <div class="mo-name">Llama 3.3 70B</div>
+                <div class="mo-desc">Best Groq model — fast &amp; capable</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-fast">Fast</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="model-option" data-model="llama-3.1-8b-instant" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">⚡</div>
+              <div class="mo-text">
+                <div class="mo-name">Llama 3.1 8B Instant</div>
+                <div class="mo-desc">Lowest latency on Groq</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-lite">Lite</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+          <div class="model-option" data-model="mixtral-8x7b-32768" onclick="selectModel(this)" role="option">
+            <div class="mo-left">
+              <div class="mo-icon">🔀</div>
+              <div class="mo-text">
+                <div class="mo-name">Mixtral 8x7B</div>
+                <div class="mo-desc">Mixture-of-experts · long context</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="mo-badge badge-smart">Smart</span>
+              <svg class="mo-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Input Box -->
         <div class="input-box">
           <textarea
             id="queryInput"
@@ -468,6 +673,13 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
             oninput="onInput(this)"
           ></textarea>
           <div class="input-actions">
+            <!-- Model Picker Button (bottom-left) -->
+            <button class="model-picker-btn" id="modelPickerBtn" onclick="toggleModelPopup(event)" aria-haspopup="listbox" aria-expanded="false" title="Select model">
+              <div class="mpb-dot"></div>
+              <span class="mpb-name" id="mpbName">Gemini 2.0 Flash</span>
+              <svg class="mpb-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <!-- Send Button (right) -->
             <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled aria-label="Send">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
             </button>
@@ -535,7 +747,49 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', async func
   save(); render();
 });
 
-/* ── Send ────────────────────────────────── */
+/* ── Model Picker ──────────────────────────────────── */
+var selectedModel = 'gemini-2.0-flash';
+
+function toggleModelPopup(e) {
+  e.stopPropagation();
+  var popup = document.getElementById('modelPopup');
+  var btn   = document.getElementById('modelPickerBtn');
+  var open  = popup.classList.contains('open');
+  popup.classList.toggle('open', !open);
+  btn.classList.toggle('active', !open);
+  btn.setAttribute('aria-expanded', String(!open));
+}
+
+function selectModel(el) {
+  document.querySelectorAll('.model-option').forEach(function(o){o.classList.remove('selected')});
+  el.classList.add('selected');
+  selectedModel = el.getAttribute('data-model');
+  document.getElementById('mpbName').textContent = el.querySelector('.mo-name').textContent;
+  // Close popup
+  document.getElementById('modelPopup').classList.remove('open');
+  document.getElementById('modelPickerBtn').classList.remove('active');
+  document.getElementById('modelPickerBtn').setAttribute('aria-expanded','false');
+}
+
+// Close popup on outside click or Escape
+document.addEventListener('click', function(e) {
+  var popup = document.getElementById('modelPopup');
+  var btn   = document.getElementById('modelPickerBtn');
+  if (!popup.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+    popup.classList.remove('open');
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded','false');
+  }
+});
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.getElementById('modelPopup').classList.remove('open');
+    document.getElementById('modelPickerBtn').classList.remove('active');
+    document.getElementById('modelPickerBtn').setAttribute('aria-expanded','false');
+  }
+});
+
+/* ── Send ────────────────────────────────────────── */
 async function sendMessage(override){
   var ta=document.getElementById('queryInput');
   var q=(override!=null?override:ta.value).trim();
@@ -546,7 +800,7 @@ async function sendMessage(override){
   if(c.title==='New conversation')c.title=q.length>42?q.slice(0,42)+'...':q;
   render();addTyping();setBusy(true);scrollDown();
   try{
-    var res=await fetch(API+'/'+encodeURIComponent(c.id),{method:'POST',headers:{'Content-Type':'text/plain'},body:q});
+    var res=await fetch(API+'/'+encodeURIComponent(c.id)+'?model='+encodeURIComponent(selectedModel),{method:'POST',headers:{'Content-Type':'text/plain'},body:q});
     if(!res.ok)throw new Error('HTTP '+res.status+' '+res.statusText);
     var data=await res.json();
     c.msgs.push({r:'ai',t:data.answer||'(empty response)',src:data.sources||[],ts:Date.now()});

@@ -8,8 +8,10 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.document.Document;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Value;
@@ -29,7 +31,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class QueryService {
 
-    private final ChatClient chatClient;
+    private final ChatClient.Builder chatClientBuilder;
+    private final ChatModel chatModel;
     private final Map<String, VectorStore> vectorStores;
     private final QueryRouterService queryRouterService;
     private final QueryRewriterService queryRewriterService;
@@ -44,13 +47,15 @@ public class QueryService {
 
     public QueryService(
             ChatClient.Builder chatClientBuilder,
+            ChatModel chatModel,
             Map<String, VectorStore> vectorStores,
             QueryRouterService queryRouterService,
             QueryRewriterService queryRewriterService,
             ChatMemory chatMemory,
             SemanticCacheService semanticCacheService
     ) {
-        this.chatClient = chatClientBuilder.build();
+        this.chatClientBuilder = chatClientBuilder;
+        this.chatModel = chatModel;
         this.vectorStores = vectorStores;
         this.queryRouterService = queryRouterService;
         this.queryRewriterService = queryRewriterService;
@@ -58,10 +63,8 @@ public class QueryService {
         this.semanticCacheService = semanticCacheService;
     }
 
-    public QueryResponse query(String question, String conversationId) {
-        // ── Semantic Cache Check ─────────────────────────────────────────────
-        // Check cache BEFORE the expensive rewrite/route/LLM pipeline.
-        // Uses cosine similarity on query embeddings stored in Redis HNSW index.
+    public QueryResponse query(String question, String conversationId, String selectedModel) {
+       
         Optional<String> cached = semanticCacheService.checkCache(question);
         if (cached.isPresent()) {
             log.info("[CACHE HIT] Returning cached answer for question: '{}'", question);
@@ -72,11 +75,11 @@ public class QueryService {
                     .cacheHit(true)
                     .build();
         }
-        log.info("[CACHE MISS] Running full pipeline for question: '{}'", question);
+        log.info("[CACHE MISS] Running full pipeline for question: '{}' with model: '{}'", question, selectedModel);
 
-        String rewrittenQuery = queryRewriterService.rewrite(question);
+        String rewrittenQuery = queryRewriterService.rewrite(question, selectedModel);
 
-        Set<ResourceType> types = queryRouterService.route(rewrittenQuery);
+        Set<ResourceType> types = queryRouterService.route(rewrittenQuery, selectedModel);
         log.info("Query routed to collections: {}", types);
 
         List<Document> allDocs = new ArrayList<>();
@@ -155,8 +158,17 @@ public class QueryService {
                 .build()
                 .render();
 
-        log.info("Full system prompt sent to LLM:\n{}", systemPrompt);
-        log.info("Calling LLM for conversationId='{}' | original='{}' | rewritten='{}'", conversationId, question, rewrittenQuery);
+       
+        ChatClient chatClient = ChatClient.builder(chatModel)
+                .defaultOptions(
+                        ChatOptions.builder()
+                                .model(selectedModel)
+                                .build()
+                )
+                .build();
+
+        log.info("Calling LLM model='{}' for conversationId='{}' | original='{}' | rewritten='{}'",
+                selectedModel, conversationId, question, rewrittenQuery);
         String answer = chatClient.prompt()
                 .system(systemPrompt)
                 .user(rewrittenQuery)
@@ -165,7 +177,7 @@ public class QueryService {
 
         saveToMemory(conversationId, question, answer);
 
-        // ── Store answer in semantic cache for future similar queries ─────────
+    
         semanticCacheService.putCache(question, answer);
 
         return QueryResponse.builder()
@@ -207,9 +219,6 @@ public class QueryService {
         for (int i = 0; i < docs.size(); i++) {
             sb.append("[").append(i + 1).append("]\n");
 
-            // Prepend faculty name so the LLM knows which faculty this chunk belongs to,
-            // even when the chunk is a mid-document split (experience, teaching, research sections)
-            // that does not repeat the name in the raw text.
             String facultyName = (String) docs.get(i).getMetadata().get("facultyName");
             if (facultyName != null && !facultyName.isBlank()) {
                 sb.append("Faculty Name: ").append(facultyName).append("\n");

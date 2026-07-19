@@ -44,7 +44,7 @@ public class ResourceSplitter {
         metadata.put("url", resource.getUrl());
         metadata.put("publishedDate", resource.getPublishedDate());
 
-        // Store faculty name explicitly so the LLM knows which faculty a chunk belongs to
+        
         if (resource.getType() == ResourceType.FACULTY) {
             metadata.put("facultyName", resource.getHeader());
         }

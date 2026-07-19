@@ -12,10 +12,6 @@ public class NoticeIngestionScheduler {
 
     private final NoticeIngestionService noticeIngestionService;
 
-    /**
-     * Triggers notice ingestion every 6 hours.
-     * Also runs once on startup (initialDelay = 0).
-     */
     @Scheduled(initialDelay = 6 * 60 * 60 * 1000, fixedRate = 6 * 60 * 60 * 1000)
     public void scheduleNoticeIngestion() {
         log.info("Scheduled notice ingestion triggered");

@@ -4,16 +4,16 @@
 
 # CampusGuide AI
 
-**The official AI-powered campus assistant for IIIT Bhopal**
+**AI-powered campus assistant for IIIT Bhopal, built on Retrieval-Augmented Generation**
 
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F?style=flat-square&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Spring AI](https://img.shields.io/badge/Spring_AI-1.1.8-6DB33F?style=flat-square&logo=spring&logoColor=white)](https://spring.io/projects/spring-ai)
-[![Ollama](https://img.shields.io/badge/Ollama-local_LLM-black?style=flat-square)](https://ollama.com)
 [![Qdrant](https://img.shields.io/badge/Qdrant-vector_store-DC143C?style=flat-square)](https://qdrant.tech)
+[![Redis](https://img.shields.io/badge/Redis-semantic_cache-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 
-*Ask anything about IIIT Bhopal — faculty, notices, placements, scholarships, and more.*
+[Live Repo](https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL) · [Report Bug](https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL/issues) · [Request Feature](https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL/issues)
 
 </div>
 
@@ -21,167 +21,171 @@
 
 ## Overview
 
-CampusGuide AI is a **Retrieval-Augmented Generation (RAG)** chatbot built specifically for IIIT Bhopal. It scrapes and indexes campus data from the official website, stores it in a vector database, and answers natural-language questions using a locally-hosted Large Language Model — all with full conversation memory.
+CampusGuide AI is a Retrieval-Augmented Generation (RAG) assistant purpose-built for IIIT Bhopal. It continuously ingests campus data — faculty profiles, notices, scholarships, and placements — embeds it into a vector store, and answers natural-language questions by grounding LLM responses in that retrieved context rather than the model's general knowledge alone.
 
-> No GPT API keys. No data sent to third-party clouds. Everything runs on your own infrastructure.
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Browser (UI)                            │
-│              Dark-themed chat interface (Vanilla JS)            │
-└────────────────────────────┬────────────────────────────────────┘
-                             │ REST  POST /api/query/{id}
-                             │       DELETE /api/query/{id}
-┌────────────────────────────▼────────────────────────────────────┐
-│                    Spring Boot 3.5 Backend                       │
-│                                                                 │
-│  ┌─────────────┐   ┌──────────────┐   ┌─────────────────────┐  │
-│  │ Query       │   │ Query        │   │ Query               │  │
-│  │ Rewriter    │──▶│ Router       │──▶│ Service             │  │
-│  │ (LLM)      │   │ (LLM)        │   │ (RAG pipeline)      │  │
-│  └─────────────┘   └──────────────┘   └──────────┬──────────┘  │
-│                                                   │             │
-│  ┌────────────────────────────────────────────────▼──────────┐  │
-│  │                   Qdrant Vector Store                     │  │
-│  │   faculty-collection │ notice-collection │ ...           │  │
-│  └────────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌────────────────────────────────────────────────────────────┐  │
-│  │          PostgreSQL — Persistent Chat Memory               │  │
-│  └────────────────────────────────────────────────────────────┘  │
-│                                                                 │
-│  ┌────────────────────────────────────────────────────────────┐  │
-│  │      Scheduled Ingestion — every 6 hours                   │  │
-│  │   Notices · Faculty · Scholarships · Placements            │  │
-│  └────────────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────┘
-                             │
-              ┌──────────────▼──────────────┐
-              │      Ollama (local LLM)      │
-              │  qwen2.5:7b-instruct         │
-              │  nomic-embed-text (embedder) │
-              └─────────────────────────────┘
-```
+The system is designed around three production concerns: **low latency** (semantic caching), **answer accuracy** (routed retrieval over per-domain collections), and **provider flexibility** (pluggable LLM backends via Spring profiles, including a fully local, zero-API-key option through Ollama).
 
 ---
 
-## Features
+## Key Features
 
 | Feature | Description |
 |---|---|
-| 🤖 **RAG Pipeline** | Query rewriting → intelligent routing → vector similarity search → LLM answer generation |
-| 🧠 **Conversation Memory** | Per-session chat history persisted in PostgreSQL; last N turns injected into every prompt |
-| 🗄️ **Multi-collection Routing** | LLM-based router selects the right Qdrant collection(s) — faculty, notices, scholarships, placements |
-| 🔄 **Scheduled Ingestion** | Notices auto-refreshed from IIIT Bhopal CMS API every 6 hours |
-| 🗑️ **Conversation Delete** | Delete button per chat clears both UI state and DB history via `DELETE /api/query/{id}` |
-| 🌙 **Dark UI** | Responsive, glassmorphic chat interface with IIIT Bhopal branding |
-| 🔒 **Env-driven Config** | All secrets in `.env` — zero hardcoded credentials in source |
-| 🏠 **Fully Local LLM** | Runs on Ollama — no external AI API calls, no data leakage |
+| **RAG Pipeline** | Query rewriting → intent-based routing → vector retrieval → grounded generation |
+| **Semantic Caching** | Redis-backed HNSW index returns near-duplicate queries in milliseconds, bypassing retrieval and generation entirely |
+| **Multi-Collection Retrieval** | Separate Qdrant collections per domain (faculty, notices, scholarships, placements), selected per query by an LLM router |
+| **Faculty Profile Expansion** | When a faculty chunk matches, the system retrieves all chunks tied to that profile URL so answers aren't based on a fragment |
+| **Persistent Conversation Memory** | Per-conversation chat history stored in PostgreSQL and injected into every prompt |
+| **Pluggable LLM Providers** | Switch between Gemini, Groq, and local Ollama via a single Spring profile — no code changes |
+| **Scheduled Ingestion** | Notices refresh automatically from the IIIT Bhopal CMS every 6 hours |
+| **Config-Driven Secrets** | All credentials and endpoints live in `.env`; nothing hardcoded in source |
 
 ---
 
-## Tech Stack
+## Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Language | Java 21 |
-| Framework | Spring Boot 3.5 |
-| AI / RAG | Spring AI 1.1.8 |
-| LLM | Ollama — `qwen2.5:7b-instruct` |
-| Embeddings | Ollama — `nomic-embed-text:latest` |
-| Vector Store | Qdrant Cloud |
-| Chat Memory | Spring AI `ChatMemory` + PostgreSQL 16 |
-| ORM | Spring Data JPA / Hibernate |
-| Web Scraping | Jsoup 1.18 |
-| Build | Maven (mvnw wrapper) |
-| Containerisation | Docker Compose |
-| Frontend | Vanilla HTML + CSS + JavaScript |
+**Backend**
+- Java 21
+- Spring Boot 3.5
+- Spring Data JPA / Hibernate
+- Maven
+
+**AI / RAG**
+- Spring AI 1.1.8
+- Gemini 2.0 Flash · Groq Llama 3.3 70B · Ollama (qwen2.5:7b-instruct) — pluggable chat models
+- text-embedding-004 / nomic-embed-text — pluggable embedding models
+
+**Data Layer**
+- Qdrant Cloud — vector store, per-domain collections
+- Redis Stack — semantic response cache (HNSW index)
+- PostgreSQL 16 — persistent chat memory
+
+**Ingestion**
+- Jsoup — web scraping (faculty, notices)
+- Apache POI — PDF parsing (scholarships)
+
+**Frontend / Ops**
+- Vanilla HTML, CSS, JavaScript — chat UI
+- Docker Compose — local infrastructure
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TB
+    Client["Client\n(Web UI / REST Consumer)"] --> API["Spring Boot API\n/api/query, /admin/ingest"]
+
+    subgraph Pipeline["AI Query Pipeline"]
+        API --> QS["QueryService\n(Orchestrator)"]
+    end
+
+    QS --> Cache[("Redis\nSemantic Cache")]
+    QS --> Vector[("Qdrant\nVector Store")]
+    QS --> Memory[("PostgreSQL\nChat Memory")]
+    QS --> LLM["LLM Provider\n(Gemini / Groq / Ollama)"]
+
+    Ingest["Ingestion Services\n(Faculty / Notice / Scholarship)"] --> Vector
+
+    style Client fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style API fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style QS fill:#eaeef2,stroke:#57606a,color:#24292f
+    style Cache fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Vector fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Memory fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style LLM fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Ingest fill:#f6f8fa,stroke:#57606a,color:#24292f
+```
+
+---
+
+## RAG Query Flow
+
+Every incoming question passes through a cache check before touching retrieval or generation. On a cache hit, the response returns in milliseconds; on a miss, the full pipeline runs and the result is cached for future reuse.
+
+```mermaid
+flowchart LR
+    Q["Question"] --> C{"Semantic\ncache hit?"}
+    C -- "Yes" --> R1["Return cached answer"]
+    C -- "No" --> RW["Rewrite query\n(using chat history)"]
+    RW --> RT["Route to relevant\ncollection(s)"]
+    RT --> VR["Retrieve top-K chunks\nfrom Qdrant"]
+    VR --> GEN["Generate answer\nwith retrieved context"]
+    GEN --> SAVE["Persist to memory\n+ cache"]
+    SAVE --> R2["Return answer"]
+
+    style Q fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style C fill:#eaeef2,stroke:#57606a,color:#24292f
+    style R1 fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style RW fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style RT fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style VR fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style GEN fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style SAVE fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style R2 fill:#f6f8fa,stroke:#57606a,color:#24292f
+```
+
+**Why this design:**
+- **Rewriting** resolves follow-up questions ("What is his email?") into standalone ones using recent chat history, which materially improves retrieval quality.
+- **Routing** avoids searching every collection for every query; a lightweight classifier decides whether a question concerns faculty, notices, scholarships, or placements.
+- **Faculty profile expansion**: if a matched chunk belongs to a faculty member, the system fetches every chunk tied to that profile URL, so the LLM answers from a complete profile rather than an isolated fragment.
+
+---
+
+## Data Ingestion Pipeline
+
+```mermaid
+flowchart LR
+    Source["Source\n(Website / PDF / CMS API)"] --> Load["Load & Transform"]
+    Load --> Split["Chunk\n(token splitter, overlap)"]
+    Split --> Embed["Embed"]
+    Embed --> Store[("Qdrant Collection")]
+
+    style Source fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Load fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Split fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Embed fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Store fill:#f6f8fa,stroke:#57606a,color:#24292f
+```
+
+Each domain (faculty, notices, scholarships) has its own loader and transformer, but all of them funnel through a shared `AbstractIngestionTemplate` → splitter → embedder → Qdrant path. Notices additionally run on a 6-hour schedule against the IIIT Bhopal CMS API; everything else is triggered on demand through admin endpoints.
 
 ---
 
 ## Project Structure
 
 ```
-src/main/java/com/Shubham/CampusGuide/
-├── CampusGuideApplication.java       # Entry point, @EnableScheduling
-│
-├── config/
-│   ├── ChatMemoryConfiguration.java  # PostgreSQL-backed ChatMemory bean
-│   └── VectorStoreConfiguration.java # Qdrant multi-collection setup
-│
-├── controller/
-│   ├── QueryController.java          # POST & DELETE /api/query/{conversationId}
-│   └── IngestionController.java      # Manual ingestion trigger endpoints
-│
-├── query/
-│   ├── QueryService.java             # Core RAG pipeline
-│   ├── QueryRouterService.java       # LLM-based collection router
-│   ├── QueryRewriterService.java     # Query rewriting for better retrieval
-│   └── QueryResponse.java           # Response DTO
-│
-├── chat/
-│   ├── ChatMessage.java              # JPA entity for chat history
-│   ├── ChatHistoryJpaRepository.java # Spring Data repository
-│   └── ChatHistoryRepositoryImpl.java# ChatMemoryRepository implementation
-│
-├── ingestion/
-│   ├── AbstractIngestionTemplate.java# Template method: load → transform → embed
-│   ├── ResourceSplitter.java         # Chunking strategy
-│   └── VectorStoreService.java       # Upsert to Qdrant
-│
-├── notice/
-│   ├── NoticeLoader.java             # Fetches notices from IIIT Bhopal CMS API
-│   ├── NoticeTransformer.java        # Transforms raw notice data
-│   ├── NoticeIngestionService.java   # Orchestrates notice ingestion
-│   └── NoticeIngestionScheduler.java # @Scheduled every 6 hours
-│
-├── faculty/
-│   └── FacultyCategory.java          # Faculty classification
-│
-└── model/
-    ├── Resource.java                  # Generic scraped resource
-    └── ResourceType.java             # Enum: FACULTY, NOTICE, SCHOLARSHIP, PLACEMENT
-
-src/main/resources/
-├── application.properties            # All values read from env vars
-├── static/
-│   ├── index.html                    # Single-page chat UI
-│   └── images/iiitb-logo.png         # IIIT Bhopal logo
-└── prompts/
-    └── final_query_system_prompt.st  # System prompt template (StringTemplate)
-```
-
----
-
-## Prerequisites
-
-| Requirement | Notes |
-|---|---|
-| **Java 21** | JDK 21+ required |
-| **Ollama** | Install from [ollama.com](https://ollama.com). Pull models below. |
-| **Docker & Docker Compose** | For PostgreSQL |
-| **Qdrant account** | Free tier at [cloud.qdrant.io](https://cloud.qdrant.io) — create two collections: `faculty-collection`, `notice-collection` |
-
-### Pull Ollama models
-
-```bash
-ollama pull qwen2.5:7b-instruct
-ollama pull nomic-embed-text:latest
+com.Shubham.CampusGuide/
+├── query/        Orchestration: rewriting, routing, response generation
+├── cache/        Redis-backed semantic cache
+├── chat/         PostgreSQL-backed conversation memory
+├── faculty/      Faculty scraping, transformation, profile expansion
+├── notice/       Notice ingestion + scheduled refresh
+├── scholarship/  PDF-based scholarship ingestion
+├── ingestion/    Shared chunking + vector store pipeline
+├── config/       Chat memory, vector store, cache, and provider configuration
+├── controller/   Public and admin REST endpoints
+└── model/        Shared domain types
 ```
 
 ---
 
 ## Getting Started
 
+### Prerequisites
+
+| Requirement | Notes |
+|---|---|
+| Java 21 | JDK 21+ |
+| Docker & Docker Compose | For PostgreSQL and Redis |
+| Qdrant account | Free tier at [cloud.qdrant.io](https://cloud.qdrant.io) |
+| LLM provider credentials | API key for Gemini or Groq, **or** a local [Ollama](https://ollama.com) install |
+
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/CampusGuide.git
-cd CampusGuide/CampusGuide
+git clone https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL.git
+cd CampusGuide-IIIT-BHOPAL
 ```
 
 ### 2. Configure environment
@@ -190,34 +194,15 @@ cd CampusGuide/CampusGuide
 cp .env.example .env
 ```
 
-Open `.env` and fill in your values:
+Set your LLM provider profile, Qdrant credentials, and database settings in `.env` (see [Environment Variables](#environment-variables) below).
 
-```env
-# Ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_CHAT_MODEL=qwen2.5:7b-instruct
-OLLAMA_EMBEDDING_MODEL=nomic-embed-text:latest
-
-# Qdrant
-QDRANT_API_KEY=<your-qdrant-api-key>
-QDRANT_HOST=<your-cluster>.cloud.qdrant.io
-QDRANT_PORT=6334
-QDRANT_USE_TLS=true
-
-# PostgreSQL
-DB_URL=jdbc:postgresql://localhost:5432/campusguide
-DB_USERNAME=campus
-DB_PASSWORD=<your-password>
-
-# Chat memory window
-CHAT_HISTORY_MAX_MESSAGES=5
-```
-
-### 3. Start PostgreSQL
+### 3. Start local infrastructure
 
 ```bash
 docker compose up -d
 ```
+
+This brings up PostgreSQL and Redis. Qdrant runs as a managed cloud instance.
 
 ### 4. Run the application
 
@@ -225,7 +210,42 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-The app starts at **http://localhost:8080**.
+The app starts at `http://localhost:8080`.
+
+---
+
+## Configuration
+
+Provider selection is controlled entirely by `SPRING_PROFILES_ACTIVE`:
+
+| Profile | Chat Model | Embedding Model |
+|---|---|---|
+| `gemini` | Gemini 2.0 Flash | text-embedding-004 |
+| `groq` | Llama 3.3 70B Versatile | nomic-embed-text (via Ollama) |
+| `ollama` | qwen2.5:7b-instruct | nomic-embed-text |
+
+Switching providers requires no code changes — only the active profile and corresponding API key.
+
+---
+
+## Environment Variables
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Yes | — | LLM provider: `gemini`, `groq`, or `ollama` |
+| `SERVER_PORT` | No | `8080` | HTTP server port |
+| `QDRANT_API_KEY` | Yes | — | Qdrant API key |
+| `QDRANT_HOST` | Yes | — | Qdrant cluster host |
+| `QDRANT_PORT` | No | `6334` | Qdrant gRPC port |
+| `QDRANT_USE_TLS` | No | `true` | Enable TLS for Qdrant |
+| `REDIS_HOST` | No | `localhost` | Redis host |
+| `REDIS_PORT` | No | `6379` | Redis port |
+| `REDIS_CACHE_TTL_SECONDS` | No | `86400` | Semantic cache entry lifetime |
+| `REDIS_SIMILARITY_THRESHOLD` | No | `0.92` | Cosine similarity threshold for a cache hit |
+| `DB_URL` | No | `jdbc:postgresql://localhost:5432/campusguide` | JDBC connection URL |
+| `DB_USERNAME` | No | `campus` | Database username |
+| `DB_PASSWORD` | Yes | — | Database password |
+| `CHAT_HISTORY_MAX_MESSAGES` | No | `5` | Turns of history injected per prompt |
 
 ---
 
@@ -233,105 +253,71 @@ The app starts at **http://localhost:8080**.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/query/{conversationId}` | Send a question; body = plain text question |
-| `DELETE` | `/api/query/{conversationId}` | Delete all DB messages for a conversation |
-| `POST` | `/api/ingest/notices` | Manually trigger notice ingestion |
-| `POST` | `/api/ingest/faculty` | Manually trigger faculty ingestion |
+| `POST` | `/api/query/{conversationId}` | Ask a question; body is plain text |
+| `DELETE` | `/api/query/{conversationId}` | Clear stored history for a conversation |
 
-### Example
+**Example**
 
 ```bash
-curl -X POST http://localhost:8080/api/query/my-session-1 \
+curl -X POST http://localhost:8080/api/query/session-1 \
   -H "Content-Type: text/plain" \
   -d "Who teaches Digital Image Processing?"
 ```
 
 ```json
 {
-  "conversationId": "my-session-1",
+  "conversationId": "session-1",
   "question": "Who teaches Digital Image Processing?",
-  "answer": "Dr. Bhupendra Singh Kirar teaches Digital Image Processing..."
+  "answer": "Dr. Bhupendra Singh Kirar teaches Digital Image Processing...",
+  "cacheHit": false
 }
 ```
 
 ---
 
-## Environment Variables Reference
+## Example Workflow
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `SERVER_PORT` | No | `8080` | HTTP server port |
-| `OLLAMA_BASE_URL` | No | `http://localhost:11434` | Ollama server URL |
-| `OLLAMA_CHAT_MODEL` | No | `qwen2.5:7b-instruct` | LLM model name |
-| `OLLAMA_EMBEDDING_MODEL` | No | `nomic-embed-text:latest` | Embedding model |
-| `QDRANT_API_KEY` | **Yes** | — | Qdrant API key |
-| `QDRANT_HOST` | **Yes** | — | Qdrant cluster host |
-| `QDRANT_PORT` | No | `6334` | Qdrant gRPC port |
-| `QDRANT_USE_TLS` | No | `true` | Enable TLS for Qdrant |
-| `DB_URL` | No | `jdbc:postgresql://localhost:5432/campusguide` | JDBC connection URL |
-| `DB_USERNAME` | No | `campus` | DB username |
-| `DB_PASSWORD` | **Yes** | — | DB password |
-| `CHAT_HISTORY_MAX_MESSAGES` | No | `5` | Turns of history injected per prompt |
+1. Admin triggers ingestion for a data source (faculty page, notice feed, or scholarship PDF).
+2. The pipeline chunks, embeds, and stores the content in the corresponding Qdrant collection.
+3. A student sends a question through the chat UI or REST API.
+4. Redis is checked for a semantically similar prior answer; on a hit, the response returns immediately.
+5. On a miss, the question is rewritten using chat history, routed to the relevant collection(s), and matched against stored embeddings.
+6. The retrieved context, along with recent conversation history, is sent to the active LLM provider.
+7. The generated answer is returned to the user, then persisted to PostgreSQL and Redis for future turns and future cache hits.
 
 ---
 
-## Scheduled Ingestion
+## Future Improvements
 
-Notices are automatically refreshed from the IIIT Bhopal CMS API every **6 hours**:
-
-```
-Initial delay: 6 hours after startup
-Fixed rate:    every 6 hours
-Source API:    https://iiitbhopal.ac.in/api/CMSData/GetNoticeData1?Category=Notice
-```
-
-To trigger ingestion manually, call the REST endpoints listed above or restart the app (no `initialDelay = 0` on purpose).
-
----
-
-## How the RAG Pipeline Works
-
-```
-User question
-     │
-     ▼
-Query Rewriter        ← LLM rewrites the question for better retrieval
-     │                  e.g. "tell me dip teacher" → "Who teaches Digital Image Processing?"
-     ▼
-Query Router          ← LLM classifies the intent and picks collection(s)
-     │                  e.g. → [FACULTY, NOTICE]
-     ▼
-Vector Similarity Search  ← Top-K chunks per collection (threshold 0.4)
-     │                       Faculty: expands to full profile chunks per matched URL
-     ▼
-Context Assembly      ← Numbered context blocks with faculty name prepended
-     │
-     ▼
-LLM Call (Ollama)     ← System prompt = context + chat history + question
-     │
-     ▼
-Response              ← Saved to PostgreSQL memory, returned to UI
-```
+- Hybrid search combining vector similarity with keyword filtering across all collections
+- Streaming responses over SSE/WebSocket for lower perceived latency
+- Admin dashboard for ingestion monitoring and cache inspection
+- Automated evaluation harness for retrieval and answer quality
 
 ---
 
 ## Contributing
 
-1. Fork the repo
+1. Fork the repository
 2. Create a feature branch: `git checkout -b feature/my-feature`
 3. Commit your changes: `git commit -m "Add my feature"`
-4. Push and open a Pull Request
+4. Push and open a pull request
 
 ---
 
 ## License
 
-This project is intended for educational and internal use at IIIT Bhopal.
+Intended for educational and internal use at IIIT Bhopal.
 
 ---
 
+## Author
+
+**Shubham Dixit**
+[GitHub](https://github.com/dixitshubham93) · [LinkedIn](https://linkedin.com/in/shubhamdt1/)
+
 <div align="center">
 
-Built with ❤️ for **IIIT Bhopal** · Indian Institute of Information Technology, Bhopal
+Built for **IIIT Bhopal** — Indian Institute of Information Technology, Bhopal
 
 </div>

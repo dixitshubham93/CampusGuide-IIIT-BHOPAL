@@ -21,9 +21,10 @@ public class QueryController {
     @PostMapping("/{conversationId}")
     public ResponseEntity<QueryResponse> query(
             @PathVariable String conversationId,
-            @RequestBody String question) {
-        log.info("Query received for conversationId='{}': '{}'", conversationId, question);
-        QueryResponse response = queryService.query(question, conversationId);
+            @RequestBody String question,
+            @RequestParam(name = "model", defaultValue = "gemini-2.0-flash") String model) {
+        log.info("Query received for conversationId='{}' model='{}': '{}'", conversationId, model, question);
+        QueryResponse response = queryService.query(question, conversationId, model);
         log.info("Query response for conversationId='{}': '{}'", conversationId, response);
         return ResponseEntity.ok(response);
     }
