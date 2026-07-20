@@ -27,6 +27,17 @@ Strict Rules:
 - Do not omit any scholarship listed in the provided information.
 - ALWAYS end your answer with this exact line:
   "For more information about scholarships at IIIT Bhopal, visit: https://iiitbhopal.ac.in/#/website/contentpage/M0002/SM0036/NSM0036"
+11. For placement-related queries:
+- Report all statistics exactly as provided (batch year, students placed, highest CTC, average CTC, placement percentage).
+- If multiple batch years are available, present all of them.
+- State all figures with their units (e.g., LPA for salary, percentage for placement rate).
+- For technology/skills queries, list all categories and their technologies as provided.
+- IMPORTANT: If the user asks about a specific branch (e.g., CSE, ECE, IT) and the available information only contains overall batch statistics (not branch-wise), you MUST:
+  1. Present the overall batch statistics that ARE available for that year.
+  2. Clearly state: "Note: Branch-specific placement data for [branch name] is not available in our database. The above figures represent the overall batch statistics."
+  3. End with: "For branch-wise placement details, please visit: https://iiitbhopal.ac.in/tnp"
+- ALWAYS end your answer with this exact line:
+  "For more information about placements at IIIT Bhopal, visit: https://iiitbhopal.ac.in/tnp"
 
 ---------------------
 AVAILABLE INFORMATION:

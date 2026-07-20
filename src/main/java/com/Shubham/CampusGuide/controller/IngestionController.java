@@ -3,6 +3,8 @@ package com.Shubham.CampusGuide.controller;
 import com.Shubham.CampusGuide.faculty.FacultyCategory;
 import com.Shubham.CampusGuide.faculty.FacultyIngestionService;
 import com.Shubham.CampusGuide.notice.NoticeIngestionService;
+import com.Shubham.CampusGuide.placement.PlacementIngestionService;
+import com.Shubham.CampusGuide.placement.dto.PlacementIngestionRequest;
 import com.Shubham.CampusGuide.scholarship.ScholarshipIngestionService;
 import com.Shubham.CampusGuide.scholarship.dto.ScholarshipIngestionRequest;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class IngestionController {
     private final FacultyIngestionService facultyIngestionService;
     private final NoticeIngestionService noticeIngestionService;
     private final ScholarshipIngestionService scholarshipIngestionService;
+    private final PlacementIngestionService placementIngestionService;
 
 
     @PostMapping("/faculty/single")
@@ -83,6 +86,33 @@ public class IngestionController {
             log.error("Bulk scholarship ingestion failed: {}", e.getMessage(), e);
             return ResponseEntity.internalServerError()
                     .body("Bulk scholarship ingestion FAILED\nReason: " + e.getMessage());
+        }
+    }
+
+
+    // ── Placement ─────────────────────────────────────────────────────────────
+
+    @PostMapping("/placement")
+    public ResponseEntity<String> ingestPlacement(@RequestBody PlacementIngestionRequest request) {
+        try {
+            placementIngestionService.ingest(request);
+            return ResponseEntity.ok("Placement record ingested successfully: " + request.getTitle());
+        } catch (Exception e) {
+            log.error("Placement ingestion failed for '{}': {}", request.getTitle(), e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Placement ingestion FAILED for: " + request.getTitle() + "\nReason: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/placement/bulk")
+    public ResponseEntity<String> ingestPlacementBulk(@RequestBody List<PlacementIngestionRequest> requests) {
+        try {
+            placementIngestionService.ingestAll(requests);
+            return ResponseEntity.ok("Bulk placement ingestion complete: " + requests.size() + " record(s) processed");
+        } catch (Exception e) {
+            log.error("Bulk placement ingestion failed: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError()
+                    .body("Bulk placement ingestion FAILED\nReason: " + e.getMessage());
         }
     }
 }

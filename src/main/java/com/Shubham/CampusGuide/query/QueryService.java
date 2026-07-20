@@ -38,6 +38,7 @@ public class QueryService {
     private final QueryRewriterService queryRewriterService;
     private final ChatMemory chatMemory;
     private final SemanticCacheService semanticCacheService;
+    private final ProviderGuard providerGuard;
 
     @Value("${chat-history.max-messages:5}")
     private int maxChatHistory;
@@ -52,7 +53,8 @@ public class QueryService {
             QueryRouterService queryRouterService,
             QueryRewriterService queryRewriterService,
             ChatMemory chatMemory,
-            SemanticCacheService semanticCacheService
+            SemanticCacheService semanticCacheService,
+            ProviderGuard providerGuard
     ) {
         this.chatClientBuilder = chatClientBuilder;
         this.chatModel = chatModel;
@@ -61,10 +63,25 @@ public class QueryService {
         this.queryRewriterService = queryRewriterService;
         this.chatMemory = chatMemory;
         this.semanticCacheService = semanticCacheService;
+        this.providerGuard = providerGuard;
     }
 
     public QueryResponse query(String question, String conversationId, String selectedModel) {
+
        
+        if (providerGuard.isWrongProvider(selectedModel)) {
+            String requestedProvider = providerGuard.resolveProviderForModel(selectedModel);
+            String msg = providerGuard.buildQuotaMessage(requestedProvider);
+            log.warn("[PROVIDER MISMATCH] model='{}' belongs to '{}' but active profile is '{}' — returning quota message",
+                    selectedModel, requestedProvider, providerGuard.getActiveProvider());
+            return QueryResponse.builder()
+                    .conversationId(conversationId)
+                    .question(question)
+                    .answer(msg)
+                    .cacheHit(false)
+                    .build();
+        }
+
         Optional<String> cached = semanticCacheService.checkCache(question);
         if (cached.isPresent()) {
             log.info("[CACHE HIT] Returning cached answer for question: '{}'", question);
@@ -169,15 +186,34 @@ public class QueryService {
 
         log.info("Calling LLM model='{}' for conversationId='{}' | original='{}' | rewritten='{}'",
                 selectedModel, conversationId, question, rewrittenQuery);
-        String answer = chatClient.prompt()
-                .system(systemPrompt)
-                .user(rewrittenQuery)
-                .call()
-                .content();
+
+        // ── Guard B: quota / rate-limit exception ────────────────────────────
+        // If the active provider's API throws a quota error, return the friendly
+        // switch message instead of propagating the raw exception.
+        String answer;
+        try {
+            answer = chatClient.prompt()
+                    .system(systemPrompt)
+                    .user(rewrittenQuery)
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            if (providerGuard.isQuotaException(e)) {
+                String msg = providerGuard.buildQuotaMessage(providerGuard.getActiveProvider());
+                log.warn("[QUOTA EXCEEDED] model='{}' — returning quota message. Cause: {}",
+                        selectedModel, e.getMessage());
+                return QueryResponse.builder()
+                        .conversationId(conversationId)
+                        .question(question)
+                        .answer(msg)
+                        .cacheHit(false)
+                        .build();
+            }
+            throw e;
+        }
 
         saveToMemory(conversationId, question, answer);
 
-    
         semanticCacheService.putCache(question, answer);
 
         return QueryResponse.builder()

@@ -424,6 +424,60 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
 }
 .btn-delete:hover{background:rgba(239,68,68,0.25)}
 
+
+/* ── Disclaimer banner (welcome screen) ─────── */
+.disclaimer-banner{
+  display:flex;align-items:flex-start;gap:10px;
+  background:rgba(251,191,36,0.07);
+  border:1px solid rgba(251,191,36,0.18);
+  border-radius:10px;
+  padding:11px 14px;
+  max-width:560px;
+  margin:18px auto 0;
+  text-align:left;
+}
+.disclaimer-icon{
+  font-size:15px;flex-shrink:0;margin-top:1px;
+}
+.disclaimer-text{
+  font-size:12.5px;
+  color:rgba(251,191,36,0.85);
+  line-height:1.55;
+}
+.disclaimer-text strong{
+  font-weight:600;
+  color:rgba(251,191,36,1);
+}
+.disclaimer-pills{
+  display:inline-flex;flex-wrap:wrap;gap:5px;
+  margin-top:7px;
+}
+.disclaimer-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(251,191,36,0.1);
+  border:1px solid rgba(251,191,36,0.22);
+  border-radius:20px;
+  padding:2px 9px;
+  font-size:11.5px;
+  font-weight:500;
+  color:rgba(251,191,36,0.9);
+  letter-spacing:0.1px;
+}
+
+/* ── Disclaimer strip (below input box) ─────── */
+.disclaimer-strip{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  margin-top:7px;
+  font-size:11.5px;
+  color:rgba(251,191,36,0.6);
+  letter-spacing:0.1px;
+  line-height:1.4;
+}
+.disclaimer-strip svg{
+  flex-shrink:0;
+  opacity:0.7;
+}
+
 /* ── Overlay (mobile) ───────────────────────────────── */
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:150;backdrop-filter:blur(2px)}
 
@@ -525,6 +579,9 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
         </div>
         <div class="welcome-title">How can I help you?</div>
         <div class="welcome-sub">Ask anything about IIIT Bhopal — departments, notices, faculty, schedules, facilities, and more.</div>
+
+
+
         <div class="chip-grid">
           <button class="chip" onclick="sendSuggestion('What departments are available at IIIT Bhopal?')">
             <div class="chip-label">Academics</div>
@@ -557,7 +614,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
         <div class="model-popup" id="modelPopup" role="listbox" aria-label="Select model">
           <div class="popup-section-label">Gemini Free-Tier Models</div>
 
-          <div class="model-option selected" data-model="gemini-2.0-flash" onclick="selectModel(this)" role="option">
+          <div class="model-option" data-model="gemini-2.0-flash" onclick="selectModel(this)" role="option">
             <div class="mo-left">
               <div class="mo-icon">⚡</div>
               <div class="mo-text">
@@ -618,7 +675,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
           <div class="popup-divider"></div>
           <div class="popup-section-label">Groq Models (Open Source · Ultra-fast)</div>
 
-          <div class="model-option" data-model="llama-3.3-70b-versatile" onclick="selectModel(this)" role="option">
+          <div class="model-option selected" data-model="llama-3.3-70b-versatile" onclick="selectModel(this)" role="option">
             <div class="mo-left">
               <div class="mo-icon">🦙</div>
               <div class="mo-text">
@@ -676,7 +733,7 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
             <!-- Model Picker Button (bottom-left) -->
             <button class="model-picker-btn" id="modelPickerBtn" onclick="toggleModelPopup(event)" aria-haspopup="listbox" aria-expanded="false" title="Select model">
               <div class="mpb-dot"></div>
-              <span class="mpb-name" id="mpbName">Gemini 2.0 Flash</span>
+              <span class="mpb-name" id="mpbName">Llama 3.3 70B</span>
               <svg class="mpb-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <!-- Send Button (right) -->
@@ -686,6 +743,12 @@ html,body{height:100%;font-family:'Inter',system-ui,sans-serif;background:#0B0D1
           </div>
         </div>
         <div class="input-hint">Press <kbd>Enter</kbd> to send &nbsp;&middot;&nbsp; <kbd>Shift+Enter</kbd> for new line</div>
+
+        <!-- ── Persistent disclaimer strip ── -->
+        <div class="disclaimer-strip" role="note">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Currently covers: Faculty · Notices · Scholarships · Placements &mdash; more data coming soon
+        </div>
       </div>
     </div>
 
@@ -748,7 +811,7 @@ document.getElementById('confirmDeleteBtn').addEventListener('click', async func
 });
 
 /* ── Model Picker ──────────────────────────────────── */
-var selectedModel = 'gemini-2.0-flash';
+var selectedModel = 'llama-3.3-70b-versatile';
 
 function toggleModelPopup(e) {
   e.stopPropagation();
