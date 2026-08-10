@@ -15,6 +15,8 @@
 
 [Live Repo](https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL) · [Report Bug](https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL/issues) · [Request Feature](https://github.com/dixitshubham93/CampusGuide-IIIT-BHOPAL/issues)
 
+### 🚀 [**Live Deployment — http://50.16.35.139:8080/**](http://50.16.35.139:8080/)
+
 </div>
 
 ---
@@ -149,6 +151,105 @@ flowchart LR
 ```
 
 Each domain (faculty, notices, scholarships) has its own loader and transformer, but all of them funnel through a shared `AbstractIngestionTemplate` → splitter → embedder → Qdrant path. Notices additionally run on a 6-hour schedule against the IIIT Bhopal CMS API; everything else is triggered on demand through admin endpoints.
+
+---
+
+## AWS Deployment Architecture
+
+CampusGuide is deployed on **AWS EC2** using **Docker** and **GitHub Actions** for CI/CD. Every push to `master` triggers a build, a Docker image push to Docker Hub, and an automated rollout on the EC2 instance via `docker compose`.
+
+**Live application:** [http://50.16.35.139:8080/](http://50.16.35.139:8080/)
+
+### CI/CD & Runtime Flow
+
+```mermaid
+flowchart TB
+    Dev["Developer"] -->|"git push to master"| Repo["GitHub Repository"]
+    Repo --> GA["GitHub Actions"]
+
+    subgraph GA_STEPS["GitHub Actions Pipeline"]
+        S1["1. Checkout source"] --> S2["2. Setup Java 21"]
+        S2 --> S3["3. Build Spring Boot JAR\n./mvnw clean package -DskipTests"]
+        S3 --> S4["4. Build Docker image"]
+        S4 --> S5["5. Login to Docker Hub"]
+        S5 --> S6["6. Push Docker image"]
+        S6 --> S7["7. SSH into EC2"]
+    end
+
+    GA --> S1
+    S7 --> EC2["AWS EC2 Instance"]
+
+    subgraph EC2_STEPS["On EC2"]
+        E1["Pull Docker image"] --> E2["Copy docker-compose.aws.yml"]
+        E2 --> E3["Copy generated .env"]
+        E3 --> E4["docker compose up -d"]
+    end
+
+    EC2 --> E1
+
+    E4 --> Net["Docker Network\ncampusguide-net"]
+
+    Net --> App["Spring Boot App\n:8080"]
+    Net --> PG[("PostgreSQL\n:5432")]
+    Net --> Redis[("Redis\n:6379")]
+    Net --> Qdrant[("Qdrant\n:6333 / :6334")]
+
+    Users["External Users"] -->|"HTTP :8080"| EIP["Elastic IP\n50.16.35.139"]
+    EIP --> EC2Pub["AWS EC2"]
+    EC2Pub --> App
+
+    style Dev fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Repo fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style GA fill:#eaeef2,stroke:#57606a,color:#24292f
+    style EC2 fill:#eaeef2,stroke:#57606a,color:#24292f
+    style Net fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style App fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style PG fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Redis fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Qdrant fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style Users fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style EIP fill:#f6f8fa,stroke:#57606a,color:#24292f
+    style EC2Pub fill:#f6f8fa,stroke:#57606a,color:#24292f
+```
+
+### Pipeline Steps
+
+| Stage | Action |
+|---|---|
+| 1 | Developer pushes to `master` |
+| 2 | GitHub Actions checks out the source |
+| 3 | Java 21 environment is provisioned |
+| 4 | Spring Boot JAR is built (`./mvnw clean package -DskipTests`) |
+| 5 | Docker image is built from the JAR |
+| 6 | Workflow authenticates to Docker Hub |
+| 7 | Docker image is pushed to Docker Hub |
+| 8 | Workflow SSHes into the EC2 instance |
+| 9 | EC2 pulls the new Docker image |
+| 10 | `docker-compose.aws.yml` and the generated `.env` are copied to EC2 |
+| 11 | `docker compose up -d` recreates the running containers |
+
+### Runtime Topology
+
+- All containers (Spring Boot app, PostgreSQL, Redis, Qdrant) run on a single EC2 instance, connected via the internal `campusguide-net` Docker network.
+- **PostgreSQL** (`:5432`) and **Redis** (`:6379`) hold persistent and cache data respectively, reachable only inside the Docker network.
+- **Qdrant** exposes `:6333` (HTTP/REST + dashboard) and `:6334` (gRPC, used by the Spring Boot app for vector search).
+- The **Spring Boot application** (`:8080`) is the only service exposed publicly, reachable at the EC2 instance's Elastic IP.
+
+### Public Access
+
+```
+External users
+      │
+      │ HTTP :8080
+      ▼
+Elastic IP (50.16.35.139)
+      │
+      ▼
+AWS EC2
+      │
+      ▼
+Spring Boot Application
+```
 
 ---
 
