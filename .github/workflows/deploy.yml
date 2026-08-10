@@ -3,13 +3,15 @@ name: Build & Deploy to AWS EC2
 on:
   push:
     branches: [ master ]
-  workflow_dispatch:   # allow manual trigger from GitHub UI
+  workflow_dispatch:
 
 env:
   DOCKER_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/campusguide
 
 jobs:
-  # ── Job 1: Build JAR + Docker image → push to Docker Hub ──────────────────
+
+  # ── Job 1: Build JAR + Docker image → push to Docker Hub ────────────────
+
   build-and-push:
     name: Build & Push Docker Image
     runs-on: ubuntu-latest
@@ -41,16 +43,17 @@ jobs:
           push: true
           tags: |
             ${{ env.DOCKER_IMAGE }}:latest
-            ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
 
-  # ── Job 2: SSH to EC2, write .env from GitHub secrets, deploy ─────────────
+
+  # ── Job 2: SSH to EC2, write .env from GitHub secrets, deploy ──────────
+
   deploy:
     name: Deploy to EC2
     runs-on: ubuntu-latest
-    needs: build-and-push   # only runs after image is pushed
+    needs: build-and-push
 
     steps:
-      - name: Checkout source (for docker-compose.aws.yml)
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Write .env file from GitHub Secrets
@@ -82,7 +85,7 @@ jobs:
 
           CHAT_HISTORY_MAX_MESSAGES=${{ vars.CHAT_HISTORY_MAX_MESSAGES }}
 
-          DOCKER_IMAGE=${{ env.DOCKER_IMAGE }}:${{ github.sha }}
+          DOCKER_IMAGE=${{ env.DOCKER_IMAGE }}:latest
           EOF
 
       - name: Copy files to EC2
@@ -100,13 +103,17 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+
           script: |
             set -e
+
             cd /home/${{ secrets.EC2_USER }}/campusguide
 
             echo "── Logging in to Docker Hub ──"
             echo "${{ secrets.DOCKERHUB_TOKEN }}" | \
-              docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+              docker login \
+                -u "${{ secrets.DOCKERHUB_USERNAME }}" \
+                --password-stdin
 
             echo "── Pulling latest app image ──"
             docker compose -f docker-compose.aws.yml pull app
@@ -114,7 +121,7 @@ jobs:
             echo "── Restarting all containers ──"
             docker compose -f docker-compose.aws.yml up -d --remove-orphans
 
-            echo "── Cleanup old images ──"
-            docker image prune -f
+            echo "── Cleanup unused Docker images ──"
+            docker image prune -a -f
 
             echo "── Done ✅ ──"
